@@ -1,0 +1,3 @@
+<resources>
+    <string name="disclosure">O Farol volta ao início quando você abre um app bloqueado. Nos apps de mídia em modo de filtro, compara localmente o texto acessível da tela com as regras de idade e títulos. Não guarda o conteúdo das telas e só troca regras se você vincular um responsável pelo Wi-Fi local ou pela internet com VPN privada. Pode falhar quando a indicação não é exibida.</string>
+</resources>
