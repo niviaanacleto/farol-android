@@ -79,7 +79,8 @@ jobs:
           adb shell wm dismiss-keyguard || true
           adb install -r "$APK"
           adb logcat -c
-          python3 fonte/test/smoke.py || {
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/niviaanacleto/farol-android/$GITHUB_SHA/test/smoke.py" -o smoke-current.py
+          python3 -u smoke-current.py || {
             adb logcat -d -s AndroidRuntime:E chromium:E | tail -65
             exit 1
           }
