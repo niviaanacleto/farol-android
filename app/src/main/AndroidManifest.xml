@@ -7,8 +7,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
-    <application android:label="Farol" android:icon="@drawable/farol" android:allowBackup="false"
+    <application android:label="Farol" android:icon="@drawable/farol_play" android:allowBackup="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <meta-data android:name="isMonitoringTool" android:value="child_monitoring"/>
         <activity android:name="br.familia.farol.MainActivity" android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
