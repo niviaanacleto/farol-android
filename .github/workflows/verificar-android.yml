@@ -1,0 +1,81 @@
+name: Verificar APK no Android
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    env:
+      APK: Farol-0.2.0-alpha.1.apk
+      DIGEST: 2bb1a1d66dbbbce6f7516719575a91b243380dd1b28786623105b29c2403f4c2
+      SYSTEM_IMAGE: "system-images;android-30;google_apis;x86_64"
+    steps:
+      - name: Obter a versão pública e conferir o SHA-256
+        run: |
+          set -eu
+          base="https://github.com/niviaanacleto/farol-android"
+          curl -fsSL --retry 3 "$base/releases/download/v0.2.0-alpha.1/$APK" -o "$APK"
+          echo "$DIGEST  $APK" | sha256sum -c -
+          curl -fsSL --retry 3 "$base/archive/refs/tags/v0.2.0-alpha.1.zip" -o fonte.zip
+          unzip -q fonte.zip
+          mv farol-android-0.2.0-alpha.1 fonte
+      - name: Conferir assinatura e manifesto com o SDK oficial
+        run: |
+          set -eu
+          bt="$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)"
+          "$bt/apksigner" verify --verbose --print-certs "$APK"
+          "$bt/aapt" dump badging "$APK" | tee dados.txt
+          grep -F "package: name='br.familia.farol'" dados.txt
+          grep -F "launchable-activity: name='br.familia.farol.MainActivity'" dados.txt
+      - name: Compilar o código Java com a API 35 e rodar testes de política
+        run: |
+          set -eu
+          jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          test -f "$jar"
+          javac --release 8 -encoding UTF-8 -cp "$jar" -d classes fonte/app/src/main/java/br/familia/farol/*.java fonte/test/PolicyTest.java
+          java -cp classes br.familia.farol.PolicyTest
+      - name: Criar dispositivo de teste descartável
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager --install "emulator" "$SYSTEM_IMAGE" >/dev/null
+          echo no | avdmanager create avd --name farol --package "$SYSTEM_IMAGE" --force
+      - name: Instalar o APK e conferir a primeira tela em Android 11
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          adb start-server
+          # Use o grupo do dispositivo virtual apenas para o processo do emulador.
+          launch=()
+          if [[ -e /dev/kvm && ! -w /dev/kvm && "$(stat -c %G /dev/kvm)" == kvm ]]; then
+            launch=(sudo -u "$(id -un)" -g "$(stat -c %G /dev/kvm)" env "HOME=$HOME" "ANDROID_HOME=$ANDROID_HOME")
+          fi
+          "${launch[@]}" "$ANDROID_HOME/emulator/emulator" -avd farol -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics >emulator.log 2>&1 &
+          pid=$!
+          trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
+          for tick in {1..120}; do
+            if ! kill -0 "$pid" 2>/dev/null; then tail -60 emulator.log; exit 1; fi
+            boot="$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [[ "$boot" == "1" ]]; then break; fi
+            sleep 2
+          done
+          if [[ "$boot" != "1" ]]; then tail -60 emulator.log; exit 1; fi
+          adb shell input keyevent 82
+          adb install "$APK"
+          adb logcat -c
+          adb shell am start -W -n br.familia.farol/.MainActivity
+          for tick in {1..6}; do
+            sleep 4
+            adb shell uiautomator dump /sdcard/farol.xml || true
+            if adb exec-out cat /sdcard/farol.xml | grep -i 'PIN' >/dev/null; then
+              echo 'Android 11 • APK instalado e tela de criação de PIN visível.' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          adb logcat -d -s AndroidRuntime:E chromium:E
+          adb shell dumpsys activity activities | grep -m 4 farol || true
+          exit 1
