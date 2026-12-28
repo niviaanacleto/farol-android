@@ -49,12 +49,15 @@ jobs:
           set -eu
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           adb start-server
-          # Use o grupo do dispositivo virtual apenas para o processo do emulador.
-          launch=()
-          if [[ -e /dev/kvm && ! -w /dev/kvm && "$(stat -c %G /dev/kvm)" == kvm ]]; then
-            launch=(sudo -u "$(id -un)" -g "$(stat -c %G /dev/kvm)" env "HOME=$HOME" "ANDROID_HOME=$ANDROID_HOME")
+          # Acesso de virtualização somente para a conta do job nesta VM descartável.
+          if [[ -e /dev/kvm && ! -w /dev/kvm ]]; then
+            if command -v setfacl >/dev/null; then
+              sudo -n setfacl -m "u:$(id -un):rw" /dev/kvm
+            else
+              sudo -n chgrp "$(id -gn)" /dev/kvm
+            fi
           fi
-          "${launch[@]}" "$ANDROID_HOME/emulator/emulator" -avd farol -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics >emulator.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd farol -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
           pid=$!
           trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
           for tick in {1..120}; do
@@ -65,7 +68,7 @@ jobs:
           done
           if [[ "$boot" != "1" ]]; then tail -60 emulator.log; exit 1; fi
           adb shell input keyevent 82
-          adb install "$APK"
+          adb install -r "$APK"
           adb logcat -c
           adb shell am start -W -n br.familia.farol/.MainActivity
           for tick in {1..6}; do
@@ -76,6 +79,6 @@ jobs:
               exit 0
             fi
           done
-          adb logcat -d -s AndroidRuntime:E chromium:E
+          adb logcat -d -s AndroidRuntime:E chromium:E ActivityTaskManager:E\n          adb exec-out cat /sdcard/farol.xml | head -c 1000 || true
           adb shell dumpsys activity activities | grep -m 4 farol || true
           exit 1
