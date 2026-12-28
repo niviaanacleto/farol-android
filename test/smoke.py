@@ -11,26 +11,35 @@ def report(text):
     print(text, flush=True)
     with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf8") as f:
         f.write("- "+text+"\n")
-def find(label, index=0):
-    for attempt in range(5):
+def screen():
+    for attempt in range(4):
         time.sleep(1)
         try:
             shell("uiautomator","dump","/sdcard/farol.xml")
             tree=XML.fromstring(adb("exec-out","cat","/sdcard/farol.xml").strip())
         except (XML.ParseError,subprocess.SubprocessError):
             continue
-        found=[]
+        nodes=[]
         for item in tree.iter("node"):
             a=item.attrib
-            if label=="input":
-                if not a.get("class","").endswith("EditText"): continue
-            elif label not in (a.get("text","")+" "+a.get("content-desc","")): continue
+            if a.get("package")!=package:continue
+            secret=a.get("password")=="true" or a["class"].endswith("EditText")
+            text="" if secret else (a.get("text","")+" "+a.get("content-desc","")).strip()
             x1,y1,x2,y2=map(int,re.findall(r"\d+",a["bounds"]))
-            if x2>x1 and y2>y1: found.append(((x1+x2)//2,(y1+y2)//2))
-        if len(found)>index:return found[index]
+            if x2>x1 and y2>y1:
+                nodes.append((text,((x1+x2)//2,(y1+y2)//2),secret,a["class"].split(".")[-1]))
+        if nodes:return nodes
+    raise RuntimeError("Interface do Farol ausente")
+def find(label, nodes=None):
+    for attempt in range(4):
+        if attempt or not nodes:nodes=screen()
+        for text,point,secret,typ in nodes:
+            if label in text:return point
+    print("Geometria dos controles",[(typ,pt) for _,pt,_,typ in nodes])
     raise RuntimeError("Controle não encontrado: "+label)
-def click(label,index=0):
-    shell("input","tap",*find(label,index))
+def touch(point):
+    shell("input","tap",*point)
+    time.sleep(0.6)
 package="br.familia.farol"
 shell("wm","size","1080x2560")
 shell("wm","density","240")
@@ -38,18 +47,27 @@ shell("settings","put","secure","show_ime_with_hard_keyboard","0")
 for perm in ("ACCESS_COARSE_LOCATION","ACCESS_FINE_LOCATION"):
     shell("pm","grant",package,"android.permission."+perm)
 shell("am","start","-W","-n",package+"/.MainActivity")
-find("PIN")
+time.sleep(4)
+first=screen()
+save=find("Salvar PIN",first)
+first=screen()
 report("Android 11 abriu a tela de criação do PIN.")
+print("Geometria inicial",[(typ,pt) for _,pt,_,typ in first])
+fields=sorted(set(pt for _,pt,secret,_ in first if secret),key=lambda p:p[1])
+if len(fields)!=2:
+    labels=[pt[1] for text,pt,_,_ in first if text.strip() in ("PIN","Repita o PIN")]
+    if len(labels)!=2:raise RuntimeError("Dois campos de PIN esperados")
+    fields=[(save[0],y+70) for y in sorted(labels)]
 pin=str(secrets.randbelow(900000)+100000)
-for idx in (0,1):
-    click("input",idx)
+for point in fields:
+    touch(point)
     shell("input","text",pin)
-    if "mInputShown=true" in shell("dumpsys","input_method"):shell("input","keyevent","4")
-click("Salvar PIN")
-click("Farol SOS")
-find("Compartilhar por 1 hora")
+touch(save)
+time.sleep(2)
+touch(find("Farol SOS"))
+share=find("Compartilhar por 1 hora")
 report("O PIN de teste abriu o painel e o módulo Farol SOS.")
-click("Compartilhar por 1 hora")
+touch(share)
 time.sleep(4)
 services=shell("dumpsys","activity","services",package)
 if "SafetyService" not in services or "isForeground=true" not in services:
