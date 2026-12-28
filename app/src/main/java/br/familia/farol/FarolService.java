@@ -10,6 +10,15 @@ import android.widget.Toast;
 public final class FarolService extends AccessibilityService implements Runnable {
     private final android.os.Handler timer = new android.os.Handler();
     private Link link;
+    private void suspend() {
+        connected = false;
+        timer.removeCallbacks(this);
+        if (link != null) link.stop();
+        getSharedPreferences("rules",0).edit().putBoolean("consent",false)
+            .putString("rx","").putBoolean("vpn",false).commit();
+        Notice.clear(this);
+        disableSelf();
+    }
     private int prevGroup = -1, prevAge = -1;
     private boolean resting(SharedPreferences pref) {
         String h = pref.getString("hours", "-");
@@ -19,6 +28,10 @@ public final class FarolService extends AccessibilityService implements Runnable
     }
     @Override public void run() {
         if (!connected) return;
+        if (!getSharedPreferences("rules",0).getBoolean("consent",false) || !Notice.show(this)) {
+            suspend();
+            return;
+        }
         timer.postDelayed(this, 15000L);
         SharedPreferences pref = getSharedPreferences("rules", 0);
         if (!pref.getBoolean("consent",false) || !resting(pref)) return;
@@ -38,6 +51,10 @@ public final class FarolService extends AccessibilityService implements Runnable
     private int remaining;
 
     @Override protected void onServiceConnected() {
+        if (!getSharedPreferences("rules",0).getBoolean("consent",false) || !Notice.show(this)) {
+            suspend();
+            return;
+        }
         connected = true;
         timer.removeCallbacks(this);
         timer.postDelayed(this, 15000L);
@@ -45,10 +62,11 @@ public final class FarolService extends AccessibilityService implements Runnable
         link = new Link(this, getSharedPreferences("rules",0));
         new Thread(link).start();
     }
-    @Override public void onDestroy() { connected = false; timer.removeCallbacks(this); if (link != null) link.stop(); super.onDestroy(); }
+    @Override public void onDestroy() { Notice.clear(this); connected = false; timer.removeCallbacks(this); if (link != null) link.stop(); super.onDestroy(); }
     @Override public void onInterrupt() {}
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (!connected) return;
         CharSequence name = e.getPackageName();
         if (name == null) return;
         String pkg = name.toString();

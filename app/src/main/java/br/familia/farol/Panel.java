@@ -82,9 +82,12 @@ public final class Panel implements Runnable {
     }
     @JavascriptInterface public boolean enable(boolean value) {
         if (!open()) return false;
+        if (!value) Notice.clear(host);
+        if (value && !Notice.ready(host)) return false;
         if (!value) return pref.edit().putBoolean("consent",false).putString("rx","").putBoolean("vpn",false).commit();
         return pref.edit().putBoolean("consent",true).commit();
     }
+    @JavascriptInterface public boolean guardReady() { return open() && Notice.ready(host); }
     @JavascriptInterface public void settings() {
         if (open()) host.runOnUiThread(this);
     }

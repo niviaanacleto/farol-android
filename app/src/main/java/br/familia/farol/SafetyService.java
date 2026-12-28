@@ -82,7 +82,7 @@ public final class SafetyService extends Service implements SensorEventListener,
         Intent show = new Intent("br.familia.farol.SOS").setClassName(this,"br.familia.farol.MainActivity");
         show.addFlags(0x24000000);
         PendingIntent tap = PendingIntent.getActivity(this, 9, show, PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Builder(this,channel).setSmallIcon(android.R.drawable.ic_dialog_info)
+        return new Notification.Builder(this,channel).setSmallIcon(R.drawable.ic_aviso)
             .setContentTitle(title).setContentText(text).setContentIntent(tap)
             .setVisibility(Notification.VISIBILITY_PRIVATE).setShowWhen(true);
     }
