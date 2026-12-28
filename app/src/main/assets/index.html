@@ -56,9 +56,17 @@ code{font-size:16px;overflow-wrap:anywhere;user-select:text} .grid{display:grid;
 .tabs button{flex:1;background:none;color:#35605d;font-size:14px;padding:9px 6px}
 .tabs button[aria-pressed=true]{background:#fff;color:#095f55;box-shadow:0 1px 3px #052a301a}
 .steps{padding-left:21px;margin:10px 0;color:#375364;font-size:14px}.steps li{margin-bottom:7px}
+
+.sosEntry{background:white;border:1px solid #dce8e5;border-radius:18px;text-align:left;color:#112e43;width:100%;gap:12px;margin:12px 0;padding:14px}
+.sosEntry small{font-weight:450}.ring{padding:0 7px;border-radius:50%;display:grid;place-items:center;min-width:44px;height:44px;background:#ffebe4;color:#9b321e;font-size:14px;font-weight:800}
+.sosTop{background:linear-gradient(120deg,#102d43,#10685f);color:#fff;position:relative;isolation:isolate;overflow:hidden;border-radius:22px;padding:20px}
+.sosTop svg{width:125px;position:absolute;right:-15px;top:10px;fill:none;stroke:#a3edd694;stroke-width:1.1;z-index:-1}
+.sosTop .kicker{color:#baf7df}.sosTop p{color:#ebf6fa;margin:0;font-size:14px}
+.need{background:white;border:1px solid #dce8e5;border-radius:20px;padding:16px;margin:8px 0 16px}.need .rescue{background:#b43327;min-height:62px;font-size:21px}
+.need .space{color:#0d635a}.need small{margin-top:7px}.stats .row{padding-block:10px}.stats b{color:#12645e}.need .notice{margin-bottom:5px}#session .box>small{margin-top:8px}
 </style>
 <body>
-<div id="shell"><div class="preview" id="sample" hidden>Prévia interativa • Nenhum bloqueio é aplicado</div><header><div class="brand"><svg width="34" height="38" viewBox="0 0 34 38"><path fill="#16786b" d="M17 0 27 7H7zM8 16H26V19H8zM12 20H22L26 35H8Z"/><path fill="#f2a641" d="M12 8H22V14H12zM10 9 1 6V16L10 13ZM24 9 33 6V16L24 13Z"/><path fill="#fff" d="M10 26L24 23V27L10 30Z"/><path d="M2 34Q9 31 17 34T32 34" stroke="#112e43" fill="none" stroke-width="3"/></svg>Farol</div><div id="lock"></div></header><div id="target"></div><main id="main"></main><nav id="nav" hidden></nav></div><div role="status" id="toast"></div>
+<div id="shell"><div class="preview" id="sample" hidden>Prévia 0.3 • Todos os dados e avisos são simulados</div><header><div class="brand"><svg width="34" height="38" viewBox="0 0 34 38"><path fill="#16786b" d="M17 0 27 7H7zM8 16H26V19H8zM12 20H22L26 35H8Z"/><path fill="#f2a641" d="M12 8H22V14H12zM10 9 1 6V16L10 13ZM24 9 33 6V16L24 13Z"/><path fill="#fff" d="M10 26L24 23V27L10 30Z"/><path d="M2 34Q9 31 17 34T32 34" stroke="#112e43" fill="none" stroke-width="3"/></svg>Farol</div><div id="lock"></div></header><div id="target"></div><main id="main"></main><nav id="nav" hidden></nav></div><div role="status" id="toast"></div>
 <div id="sending" role="status" hidden><div class="box"><h3>Conectando ao outro celular…</h3><small>Aguarde a confirmação das regras.</small></div></div><script>
 'use strict'
 const $=id=>document.getElementById(id), B=window.FarolAndroid, demo=!B, main=$('main')
@@ -109,9 +117,9 @@ function tile(i,name,hint,action){return '<button class="row" onclick="'+action+
 function gate(change=false){
  open=false;$('nav').hidden=true;$('lock').innerHTML='';$('target').innerHTML=''
  let create=!B.created(),twice=create||change
- main.innerHTML='<div class="hero">'+sea+'<div class="kicker">Proteção familiar</div><h1>'+(create?'Boas-vindas<br>ao Farol':change?'Alterar PIN':'Área da família')+'</h1><p>'+(create?'Você escolhe os limites para assistir, jogar e conversar.':'Use o PIN de responsável deste aparelho.')+'</p></div><div class="box"><h3>'+(create?'Crie o PIN de responsável':change?'Escolha o novo PIN':'Digite seu PIN')+'</h3><small>Use seis números. Mantenha o PIN só com os responsáveis. Não há recuperação por e-mail.</small><label for="pin">PIN</label><input type="password" inputmode="numeric" maxlength="6" class="pin" autocomplete="off" id="pin">'+(twice?'<label for="repeat">Repita o PIN</label><input type="password" inputmode="numeric" maxlength="6" class="pin" autocomplete="off" id="repeat">':'')+'<div role="alert" class="err" id="err"></div><button class="wide" id="enter">'+(twice?'Salvar PIN':'Entrar')+'</button></div><small>Os limites só funcionam no aparelho da criança após a ativação. O PIN protege o painel. As configurações do Android continuam acessíveis.</small>'
- $('enter').onclick=()=>{let p=$('pin').value;if(twice&&p!==$('repeat').value){$('err').textContent='Os números não coincidem.';return}
- let msg=B.enter(p,change);$('pin').value='';if(twice)$('repeat').value='';if(msg){$('err').textContent=msg;return}start(create?4:0)}
+ main.innerHTML=(!create&&!change?'<div id="quickSOS"></div>':'')+'<div class="hero">'+sea+'<div class="kicker">Proteção familiar</div><h1>'+(create?'Boas-vindas<br>ao Farol':change?'Alterar PIN':'Área da família')+'</h1><p>'+(create?'Você escolhe os limites para assistir, jogar e conversar.':'Use o PIN de responsável deste aparelho.')+'</p></div><div class="box"><h3>'+(create?'Crie o PIN de responsável':change?'Escolha o novo PIN':'Digite seu PIN')+'</h3><small>Use seis números. Mantenha o PIN só com os responsáveis. Não há recuperação por e-mail.</small><label for="pin">PIN</label><input type="password" inputmode="numeric" maxlength="6" class="pin" autocomplete="off" id="pin">'+(twice?'<label for="repeat">Repita o PIN</label><input type="password" inputmode="numeric" maxlength="6" class="pin" autocomplete="off" id="repeat">':'')+'<div role="alert" class="err" id="err"></div><button class="wide" id="enter">'+(twice?'Salvar PIN':'Entrar')+'</button></div><small>Os limites só funcionam no aparelho da criança após a ativação. O PIN protege o painel. As configurações do Android continuam acessíveis.</small>'
+ renderSOS();$('enter').onclick=()=>{let p=$('pin').value;if(twice&&p!==$('repeat').value){$('err').textContent='Os números não coincidem.';return}
+ let msg=B.enter(p,change);$('pin').value='';if(twice)$('repeat').value='';if(msg){$('err').textContent=msg;return}start(sessionTarget||S.view().startsWith("parent")||S.view().startsWith("child")?9:create?4:0)}
  main.onkeydown=e=>{if(e.key==='Enter'&&$('enter'))$('enter').click()}
  window.scrollTo(0,0)
 }
@@ -126,7 +134,7 @@ function show(n,scroll=true){
  $('target').innerHTML=remote?'<button class="mint" onclick="start(4)">'+ico(9)+' Vinculado por '+connection+' • Voltar ao meu</button>':''
  $('nav').hidden=false
  $('nav').innerHTML=topics.map((t,i)=>'<button class="'+(n===i||n===5&&i===1||n>=6&&i===4?'sel':'')+'" onclick="show('+i+')">'+ico(i)+t+'</button>').join('')
- main.innerHTML=[home,media,titles,chat,family,schedule,guide,connect,activate][n]()
+ main.innerHTML=[home,media,titles,chat,family,schedule,guide,connect,activate,safetyPage][n]();if(n===9)renderSOS()
  window.scrollTo(0,scroll?0:y)
 }
 function ageBox(){
@@ -141,7 +149,7 @@ function home(){
  let status=demo?'Simulação local':remote?'Regras do aparelho vinculado':B.connected()&&B.consent()?'Serviço conectado neste celular':'Proteção local desligada'
  return '<section class="hero">'+sea+'<div class="kicker">'+status+'</div><h1>Filtro de<br>idade '+age+'+</h1><p>Vale para as classificações visíveis nos apps em modo Filtrar.</p><button class="gold" onclick="show(2)">Bloquear título '+ico(6)+'</button></section>'+
  (!demo&&!remote&&(!B.connected()||!B.consent())?'<button class="wide mint" onclick="show(4)">Configurar os celulares</button>':'')+
- ageBox()+'<h2>Limites da família</h2><div class="card">'+tile(1,'Streaming, animes e jogos',num+' com filtro • '+all+(all===1?' bloqueado':' bloqueados'),'show(1)')+tile(2,'Títulos bloqueados',items.length?items.length+' na sua lista':'Adicione séries, vídeos ou jogos','show(2)')+tile(7,'Horário de pausa',hours==='-'?'Sem horário definido':hours.replace('-',' até '),'show(5)')+tile(3,'Conversas',chat+' de 4 grupos bloqueados','show(3)')+'</div>'+
+ safetyLink()+ageBox()+'<h2>Limites da família</h2><div class="card">'+tile(1,'Streaming, animes e jogos',num+' com filtro • '+all+(all===1?' bloqueado':' bloqueados'),'show(1)')+tile(2,'Títulos bloqueados',items.length?items.length+' na sua lista':'Adicione séries, vídeos ou jogos','show(2)')+tile(7,'Horário de pausa',hours==='-'?'Sem horário definido':hours.replace('-',' até '),'show(5)')+tile(3,'Conversas',chat+' de 4 grupos bloqueados','show(3)')+'</div>'+
  '<div class="notice"><b>O filtro depende da tela.</b> Uma classificação ausente ou em imagem pode passar. Uma sugestão na tela também pode acionar o bloqueio.</div><div class="card">'+tile(10,'Controles das plataformas','Netflix, Prime Video, YouTube e Roblox','show(6)')+'</div>'
 }
 function media(){return '<h1>Vídeos e jogos</h1>'+ageBox()+'<p>Escolha como o Farol deve agir em cada aplicativo.</p><div class="notice ok"><b>Filtrar</b> procura indicações de '+age+'+ e títulos da lista. <b>Bloquear</b> limita todo o app. <b>Liberar</b> desativa as regras, inclusive a pausa.</div>'+
@@ -159,7 +167,7 @@ function schedule(){let v=hours==='-'?['21:00','07:00']:hours.split('-');return 
 function saveHours(off=false){let a=$('from').value,b=$('until').value;if(!off&&(!a||!b||a===b))return notice('Escolha dois horários diferentes.');let old=serial();hours=off?'-':a+'-'+b;persist(old)}
 function family(){
  if(remote)return '<h1>Celular vinculado</h1><p>As alterações serão enviadas por '+connection+'. O outro celular precisa manter o serviço ativo.</p><div class="card">'+tile(9,'Atualizar regras','Ler novamente do aparelho vinculado','pair(true)')+tile(4,'Voltar ao meu aparelho','Editar configurações locais','start(4)')+tile(10,'Guia das plataformas','Restrições que precisam da sua conta','show(6)')+'</div>'
- return '<h1>Configurar a família</h1><p>Instale o Farol nos dois Androids para administrar pelo Wi-Fi ou pela internet com o Tailscale. Para uso em um só aparelho, configure o celular da criança.</p><div class="card">'+tile(5,'Este é o celular da criança',demo?'Ver como ativar':B.connected()&&B.consent()?'Serviço conectado • Gerenciar':'Ativar os limites e gerar um código','show(8)')+tile(9,'Este é meu celular','Gerenciar à distância ou pelo Wi-Fi','show(7)')+'</div><h2>Orientações</h2><div class="card">'+tile(10,'Controles das plataformas','Complete a proteção na conta de cada serviço','show(6)')+(demo?'':tile(5,'Trocar o PIN local','Escolher seis novos números','gate(true)'))+'</div><div class="box"><h3>O que fica privado</h3><small>O Farol não guarda histórico de vídeos, conversas nem capturas de tela. O vínculo opcional permite consultar e editar as regras por uma conexão criptografada. Quem tiver o código e acesso à rede privada poderá alterar as regras. Não compartilhe o código ou o endereço em relatos de teste.</small></div><small>Farol · Versão experimental 0.2.0-alpha.1 para Android</small>'
+ return safetyLink()+'<h1>Configurar a família</h1><p>Instale o Farol nos dois Androids para administrar pelo Wi-Fi ou pela internet com o Tailscale. Para uso em um só aparelho, configure o celular da criança.</p><div class="card">'+tile(5,'Este é o celular da criança',demo?'Ver como ativar':B.connected()&&B.consent()?'Serviço conectado • Gerenciar':'Ativar os limites e gerar um código','show(8)')+tile(9,'Este é meu celular','Gerenciar à distância ou pelo Wi-Fi','show(7)')+'</div><h2>Orientações</h2><div class="card">'+tile(10,'Controles das plataformas','Complete a proteção na conta de cada serviço','show(6)')+(demo?'':tile(5,'Trocar o PIN local','Escolher seis novos números','gate(true)'))+'</div><div class="box"><h3>O que fica privado</h3><small>O Farol não guarda histórico de vídeos, conversas nem capturas de tela. O vínculo opcional permite consultar e editar as regras por uma conexão criptografada. Quem tiver o código e acesso à rede privada poderá alterar as regras. Não compartilhe o código ou o endereço em relatos de teste.</small></div><small>Farol · Versão experimental 0.3.0-alpha.1 para Android</small>'
 }
 function modes(){
  return '<div class="tabs" aria-label="Tipo de conexão"><button aria-pressed="'+(channel==='vpn')+'" onclick="channel=\'vpn\';show(page,false)">Internet</button><button aria-pressed="'+(channel==='wifi')+'" onclick="channel=\'wifi\';show(page,false)">Wi-Fi local</button></div>'
@@ -212,5 +220,97 @@ function guide(){return '<h1>Reforce os limites</h1><p>Estas opções ficam nas 
  ['Android e Family Link','Use os Limites de apps do Family Link para reforçar bloqueios de aplicativos inteiros. Revise downloads, versões web e respostas pelas notificações. O Farol não controla o navegador nem outros aparelhos.'],
  ['Como testar','Adicione temporariamente à lista um título adequado que esteja disponível. Abra sua página. Confira se o Android volta ao início e remova o título de teste. Teste também um título permitido. Se nenhuma regra funcionar, confira a acessibilidade em Família.']
  ].map(([t,p])=>'<details><summary>'+t+'</summary><p>'+p+'</p></details>').join('')+'</div><p class="fine">Quando o conteúdo não mostra uma indicação reconhecível, o filtro de idade pode deixá-lo passar. Um anúncio, comentário ou recomendação também pode acionar a saída do app.</p>'}
+const S=window.FarolSafety
+let sessionTarget=false, viewChoice='child', transport='vpn', meters=300, lastScreen='', sessionAt=0, mockMode='', testType='', mockAnswer='', lastRequest=0
+function safetyLink(){return remote?'':'<button class="sosEntry" onclick="show(9)"><span class="ring">SOS</span><span class="grow"><strong>Farol SOS</strong><small>Localização e alertas de segurança</small></span>'+ico(6)+'</button>'}
+function fakeStatus(){
+ if(!mockMode)return 'idle\n'
+ let passed=Date.now()-sessionAt, gps=testType==='gps', net=testType==='net', out=testType==='out', fall=testType==='fall', sos=testType==='sos'
+ let note=mockAnswer|| (gps?'Localização desatualizada.':net?'Sem contato com o outro celular.':out?'O celular saiu da área segura.':fall?'Possível queda do celular.':sos?'Pedido de ajuda recebido.':'Exemplo de sessão em andamento.')
+ let data=['S3',+sos,+(fall&&mockMode==='parent'),+out,+gps,+(mockAnswer==='Estou bem.'),0,gps?'lost':'ok',gps?122000:2800,'',62,3600000-passed,'yes',+meters===0?'off':out?'out':'in',meters].join('|')
+ return [mockMode,3600000-passed,net?'off':'on',fall&&mockMode==='child'?Math.max(0,30000-(Date.now()-lastRequest)):0,net?51000:3200,'Exemplo','DEMONSTRAÇÃO',note,data,0,0,0].join('\n')
+}
+function statusSOS(){return (demo?fakeStatus():S.view()).split('\n')}
+function timeSOS(ms){let v=Math.max(0,Math.ceil(ms/1000));return Math.floor(v/60)+' min '+String(v%60).padStart(2,'0')+' s'}
+function demoEvent(t){testType=t;mockAnswer='';lastRequest=Date.now();renderSOS()}
+function doSOS(a){
+ if(demo){
+  if(a==='end')mockMode=''
+  if(a==='ok'){testType='';mockAnswer='Estou bem.'}
+  if(a==='ask')mockAnswer='Pedido de resposta simulado.'
+  if(a==='sos'||a==='video')demoEvent('sos')
+  renderSOS()
+  if(a==='video'||a==='map')notice('Simulação sem acesso à câmera ou ao mapa.')
+  return
+ }
+ S.act(a,'','',0,false)
+ if(a==='sos'||a==='video')notice('Confira se o outro aparelho confirmou o recebimento.')
+ if(a==='ask')notice('Uma solicitação a cada 20 segundos.')
+}
+function beginSOS(){
+ let child=viewChoice==='child', addr=child?'':$('sip').value.trim(), secret=child?'':$('sk').value.trim()
+ if(demo){mockMode=viewChoice;sessionAt=Date.now();mockAnswer=testType='';return renderSOS()}
+ if(S.ready(child)&&!child&&(!/^\d{1,3}(\.\d{1,3}){3}$/.test(addr)||!/^[a-zA-Z0-9_-]{22}$/.test(secret)))return notice('Digite o endereço e os 22 caracteres do código.')
+ sessionTarget=true
+ S.act(viewChoice,addr,secret,+meters,transport==='vpn')
+}
+function safetyPage(){lastScreen='';return '<div id="session">'+setupSOS()+'</div>'}
+function setupSOS(){
+ let child=viewChoice==='child', ready=demo||S.ready(child), v=statusSOS()
+ return `<section class="sosTop"><svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="50"/><circle cx="55" cy="55" r="36"/><circle cx="55" cy="55" r="23"/><circle cx="55" cy="55" r="10" fill="#ffcb7a"/></svg><div class="kicker">Sessão de 1 hora</div><h1>Farol SOS</h1><p>Um trajeto acompanhado.<br>Um toque para pedir ajuda.</p></section>
+ <div class="tabs"><button aria-pressed="${child}" onclick="viewChoice='child';show(9)">Criança</button><button aria-pressed="${!child}" onclick="viewChoice='parent';show(9)">Responsável</button></div>
+ <div class="box"><h3>${child?'Compartilhar deste celular':'Acompanhar a criança'}</h3><p class="fine">${child?'Combine a sessão com a criança. O aparelho vinculado receberá a posição atual, a bateria e os avisos. O compartilhamento fica visível e pode ser encerrado sem PIN.':'Inicie primeiro no celular da criança. Conecte os dois ao mesmo Wi-Fi privado ou à mesma rede Tailscale. Use o código temporário do SOS, diferente do código das regras.'}</p>
+ ${child?`<label for="zone">Área segura a partir do ponto inicial</label><select id="zone" onchange="meters=+this.value">${[150,300,500,1000,0].map(m=>'<option value="'+m+'" '+(meters===m?'selected':'')+'>'+(m?'Raio de '+m+' m':'Sem alerta de saída')+'</option>').join('')}</select><small>A primeira posição com precisão de até 50 m define o centro. Aguarde a localização antes de sair.</small>
+ <label for="via">Conexão entre os celulares</label><select id="via" onchange="transport=this.value"><option value="vpn" ${transport==='vpn'?'selected':''}>Internet via Tailscale</option><option value="wifi" ${transport==='wifi'?'selected':''}>Mesma rede Wi-Fi</option></select>`:ready?`<label for="sip">Endereço mostrado no Farol SOS</label><input id="sip" maxlength="15" autocomplete="off" placeholder="IP do celular da criança"><label for="sk">Código temporário</label><input id="sk" type="password" maxlength="22" autocomplete="off" autocapitalize="none" placeholder="22 caracteres">`:''}
+ <div id="sessionMsg" role="status">${v[0]==='idle'&&v[1]?'<p class="notice">'+esc(v[1])+'</p>':''}</div>
+ ${ready?'':'<p class="notice">Autorize '+(child?'a localização precisa durante o uso e ':'')+'as notificações. Digite o PIN novamente ao voltar. O Android pode pedir uma permissão por vez.</p>'}
+ <button class="wide" onclick="beginSOS()">${demo?'Simular sessão':!ready?'Autorizar no Android':child?'Compartilhar por 1 hora':'Conectar por até 1 hora'}</button>
+ ${demo?'':'<button class="plain wide" onclick="sessionTarget=true;doSOS(\'settings\')">Permissões no Android</button>'}</div>
+ <div class="card"><details open><summary>Quando recebo um alerta?</summary><p>Queda do celular com impacto e repouso, sem resposta em 30 s. Saída da área confirmada por duas leituras. Posição indisponível por 2 min. Falta de contato entre os aparelhos por 45 s.</p></details><details><summary>O que fica salvo?</summary><p>Os dados da sessão ficam na memória, sem histórico de trajetos. O código expira com a sessão. Mapas e câmera externos têm políticas próprias. Nunca publique seu código ou localização.</p></details></div><p class="notice">Recurso experimental. O celular pode cair sozinho ou não registrar um acidente. Se a conexão falhar, use outro meio de contato. O Farol não chama serviços de emergência.</p>`
+}
+function helpBox(v,locked){
+ let pending=+v[3]>0, calls=+(locked?v[5]:v[8].split('|')[1]), confirmed=+(locked?v[6]:v[9]), note=locked?v[7]:v[7]
+ return `<section class="need"><div class="space"><b>Farol SOS</b><span>${timeSOS(+v[1])}</span></div><small>Localização compartilhada na sessão</small>
+ ${pending?'<div class="notice" role="alert"><b>O celular caiu?</b><br>Alerta em '+Math.ceil(v[3]/1000)+' s. Se estiver tudo bem, toque abaixo para cancelar.</div>':''}
+ <button class="wide rescue" onclick="doSOS('sos')">SOS · Pedir ajuda</button>
+ <button class="wide mint" onclick="doSOS('ok')">${pending?'Estou bem · Cancelar aviso':'Estou bem'}</button>
+ ${calls?'<p class="notice '+(confirmed>=calls?'ok':'')+'">'+(confirmed>=calls?'O outro aparelho recebeu o SOS. Isso não confirma que uma pessoa leu.':'SOS ainda sem confirmação. Procure outro meio de ajuda.')+'</p>':''}
+ ${v[2]!=='on'?'<p class="notice"><b>Sem contato confirmado.</b> O SOS só chega ao outro aparelho quando há conexão.</p>':''}
+ ${note?'<p class="fine">'+esc(note)+'</p>':''}
+ <button class="wide" onclick="doSOS('video')">Pedir ajuda e abrir câmera</button><small>Inicie e salve o vídeo na câmera do celular. Ele não é enviado pelo Farol.</small>
+ ${locked?'<button class="plain wide" onclick="doSOS(\'end\')">Encerrar compartilhamento</button>':''}</section>`
+}
+function liveSOS(v){
+ const child=v[0]==='child', p=(v[8]||'').split('|'), ok=v[2]==='on', age=+p[8]+Number(v[11]), fresh=p[7]==='ok'&&age<120000, battery=+p[10], point=(p[9]||'').split(',')
+ const network=ok?'Conectado':v[2]==='wait'?'Aguardando vínculo':'Sem conexão'
+ const count=p.length===15
+ return `<div class="space"><h1>Farol SOS</h1><span class="badge">${child?'Criança':'Responsável'}</span></div>
+ <div class="notice ${ok?'ok':''}"><strong>${network} · ${timeSOS(+v[1])}</strong><br>${+v[4]<0?'Nenhum contato confirmado.':'Último contato há '+Math.floor(v[4]/1000)+' s.'} ${ok?'':'Sem conexão, os avisos podem não chegar.'}</div>
+ ${child?helpBox(v,false):`<div class="box"><h3>${esc(v[7]||'Aguardando a primeira atualização')}</h3><button class="wide mint" ${ok?'':'disabled'} onclick="doSOS('ask')">Perguntar se está tudo bem</button><small>O celular recebe um pedido de resposta. A câmera e o microfone permanecem desligados.</small></div>`}
+ ${count?`<div class="box"><div class="space"><h3>Localização</h3><b>${battery>=0?battery+'% de bateria':''}</b></div>
+ <p class="fine">${!ok&&!child?'Dados anteriores. Confira a conexão.':fresh?'Posição de '+Math.floor(age/1000)+' s atrás'+(point[2]?' · precisão de '+esc(point[2])+' m':''):p[7]==='wait'?'Buscando a primeira posição.':'Sem posição recente.'}</p>
+ ${p[13]==='off'?'<small>Alerta de saída desligado.</small>':fresh?'<div class="mark">'+(p[13]==='out'?'Saída detectada':'Sem saída confirmada')+' · '+esc(p[14])+' m</div>':''}
+ ${fresh&&(ok||child)&&(demo||point.length===3)?`<button class="wide" onclick="doSOS('map')">Abrir no mapa externo</button><small>O aplicativo de mapas receberá as coordenadas.</small>`:''}
+ ${p[12]==='no'?'<p class="notice">Acelerômetro indisponível. Avisos de queda desativados.</p>':''}</div>
+ <h2>Durante a sessão</h2><div class="card stats">${['Pedidos de ajuda','Possíveis quedas','Saídas da área','Interrupções de posição','Respostas “Estou bem”','Pedidos de resposta'].map((t,i)=>'<div class="row"><span class="grow">'+t+'</span><b>'+esc(p[i+1])+'</b></div>').join('')}</div>`:''}
+ ${child?`<div class="box"><h3>Vincular o responsável</h3><small>Mostre estes dados somente ao responsável. Quem tiver acesso à rede e ao código pode acompanhar a sessão.</small><p class="mark">${esc(v[5]||'Sem endereço. Confira o Wi-Fi ou Tailscale.')}<br><code>${esc(v[6])}</code></p></div>`:''}
+ ${demo?`<h2>Testar avisos</h2><div class="grid">${[['fall','Queda'],['out','Fora da área'],['gps','Sem posição'],['net','Sem conexão'],['sos','Pedido SOS'],['','Normalizar']].map(([a,b])=>'<button class="mint" onclick="demoEvent(\''+a+'\')">'+b+'</button>').join('')}</div>`:''}
+ <button class="wide red" onclick="doSOS('end')">Encerrar neste celular</button><p class="fine">O outro aparelho tem seu próprio temporizador. A sessão não aciona o atendimento de emergência.</p>`
+}
+function renderSOS(){
+ let target=$('session'), quick=$('quickSOS')
+ if(!target&&!quick)return
+ const v=statusSOS(), type=v[0]
+ if(!type)return
+ if(quick){quick.innerHTML=type==='child'?helpBox(v,true):type==='parent'?'<div class="notice ok">Farol SOS em andamento. Use o PIN para acompanhar.</div>':'';return}
+ if(type==='idle'){
+  if(lastScreen&&lastScreen!=='idle'){target.innerHTML=setupSOS()}
+  if($('sessionMsg'))$('sessionMsg').innerHTML=v[1]?'<p class="notice">'+esc(v[1])+'</p>':''
+ }else if(v.length>=12){target.innerHTML=liveSOS(v);sessionTarget=false}
+ lastScreen=type
+}
+setInterval(renderSOS,1000)
+
+
 if(demo){$('sample').hidden=false;start()}else gate()
 </script></body></html>
