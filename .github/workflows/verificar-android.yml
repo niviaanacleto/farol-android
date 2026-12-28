@@ -10,19 +10,19 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     env:
-      APK: Farol-0.2.0-alpha.1.apk
-      DIGEST: 2bb1a1d66dbbbce6f7516719575a91b243380dd1b28786623105b29c2403f4c2
+      APK: Farol-0.3.0-alpha.1.apk
+      DIGEST: 6fe39d17c22e9548c14ef0fe75390014ad6143d9d8c564d9941c9defe56822a5
       SYSTEM_IMAGE: "system-images;android-30;google_apis;x86_64"
     steps:
       - name: Obter a versão pública e conferir o SHA-256
         run: |
           set -eu
           base="https://github.com/niviaanacleto/farol-android"
-          curl -fsSL --retry 3 "$base/releases/download/v0.2.0-alpha.1/$APK" -o "$APK"
+          curl -fsSL --retry 3 "$base/releases/download/v0.3.0-alpha.1/$APK" -o "$APK"
           echo "$DIGEST  $APK" | sha256sum -c -
-          curl -fsSL --retry 3 "$base/archive/refs/tags/v0.2.0-alpha.1.zip" -o fonte.zip
+          curl -fsSL --retry 3 "$base/archive/refs/tags/v0.3.0-alpha.1.zip" -o fonte.zip
           unzip -q fonte.zip
-          mv farol-android-0.2.0-alpha.1 fonte
+          mv farol-android-0.3.0-alpha.1 fonte
       - name: Conferir assinatura e manifesto com o SDK oficial
         run: |
           set -eu
@@ -36,8 +36,10 @@ jobs:
           set -eu
           jar="$ANDROID_HOME/platforms/android-35/android.jar"
           test -f "$jar"
-          javac --release 8 -encoding UTF-8 -cp "$jar" -d classes fonte/app/src/main/java/br/familia/farol/*.java fonte/test/PolicyTest.java
+          javac --release 8 -encoding UTF-8 -cp "$jar" -d classes fonte/app/src/main/java/br/familia/farol/*.java fonte/test/*.java
           java -cp classes br.familia.farol.PolicyTest
+          java -cp classes br.familia.farol.SafetyTest
+          echo 'Testes da lógica de bloqueios e alertas aprovados.' >> "$GITHUB_STEP_SUMMARY"
       - name: Criar dispositivo de teste descartável
         run: |
           set -eu
@@ -77,15 +79,7 @@ jobs:
           adb shell wm dismiss-keyguard || true
           adb install -r "$APK"
           adb logcat -c
-          adb shell am start -W -n br.familia.farol/.MainActivity
-          for tick in {1..6}; do
-            sleep 4
-            adb shell uiautomator dump /sdcard/farol.xml || true
-            if adb exec-out cat /sdcard/farol.xml | grep -i 'PIN' >/dev/null; then
-              echo 'Android 11 • APK instalado e tela de criação de PIN visível.' >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-          done
-          adb logcat -d -s AndroidRuntime:E chromium:E ActivityTaskManager:E\n          adb exec-out cat /sdcard/farol.xml | head -c 1000 || true
-          adb shell dumpsys activity activities | grep -m 4 farol || true
-          exit 1
+          python3 fonte/test/smoke.py || {
+            adb logcat -d -s AndroidRuntime:E chromium:E | tail -65
+            exit 1
+          }
