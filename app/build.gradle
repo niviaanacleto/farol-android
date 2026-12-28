@@ -1,13 +1,13 @@
 plugins { id 'com.android.application' }
 android {
     namespace 'br.familia.farol'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'br.familia.farol'
         minSdk 26
-        targetSdk 35
-        versionCode 3
-        versionName '0.3.0-alpha.1'
+        targetSdk 36
+        versionCode 4
+        versionName '0.3.1-play.1'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
