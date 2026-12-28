@@ -8,7 +8,13 @@ Esta é uma versão experimental para avaliação técnica, sem auditoria indepe
 - O serviço não mantém histórico de reprodução, mensagens, imagens, localização ou gravações. Em uma pausa, verifica o pacote ativo para interromper apps cobertos pelas regras.
 - A permissão de internet e a consulta ao estado de rede permitem vincular outro aparelho. A interface incorporada não faz carregamentos de rede. O Farol não utiliza um servidor próprio de contas ou de histórico.
 
-## Vínculo
+## Sessão SOS
+
+O compartilhamento é opcional, exige início local, PIN, acesso à localização precisa durante o uso e notificações habilitadas. A sessão usa serviço em primeiro plano e um segredo temporário separado para a porta TCP 41918. Não exponha essa porta. Qualquer pessoa que tenha o segredo e acesso à rede pode consultar a sessão e solicitar uma resposta. Para invalidá-lo, encerre no celular de origem. Não publique códigos, IPs, fotos ou posições em relatos.
+
+A localização mais recente, centro, precisão, carga da bateria e indicadores da sessão ficam em memória. Não há histórico de trajetos. O sistema pode reter notificações. O app de mapas recebe coordenadas apenas por escolha local. Câmera, galeria e eventuais backups do dispositivo têm políticas próprias. O Farol não solicita acesso à câmera ou microfone, não envia mídia e não aceita comandos remotos para abrir a câmera. Qualquer pessoa com o aparelho desbloqueado pode encerrar o compartilhamento ou acionar e responder ao SOS. Não há garantia de identidade de quem respondeu.
+
+## Vínculo das regras
 
 A geração de um código é opcional. As regras, a faixa etária, os títulos digitados, os horários e o estado da configuração são dados privados da família. O aparelho armazena as configurações, o verificador do PIN e os dados de vínculo no armazenamento privado do app. O segredo do vínculo permanece no aparelho até a revogação ou limpeza. O PIN não é transmitido.
 
