@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Farol • Proteção familiar</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e7efee;color:#112e43;font:15px/1.48 system-ui,-apple-system,sans-serif;--deep:#112e43;--teal:#067269;--warm:#ffcf87;--paper:#f6f9f8}
+#shell{margin:auto;background:var(--paper);min-height:100vh;max-width:560px;box-shadow:0 0 65px #153f5111}
+header,.row,.brand,button,nav,.icon,.space,.seg{display:flex;align-items:center}
+header,.space{justify-content:space-between;gap:10px}header{padding:18px 20px 13px}main{padding:0 18px 125px}
+.brand{gap:9px;font-size:24px;letter-spacing:-1px;font-weight:800}
+.icon{width:40px;height:40px;border-radius:14px;background:#e9f4f1;color:var(--teal);justify-content:center;flex-shrink:0}
+button,input,select,textarea{font:inherit;color:inherit;border:none;min-width:0}
+button,summary,select{cursor:pointer}button{font-weight:650;min-height:44px;border-radius:14px;padding:11px 16px;background:var(--deep);color:white;gap:8px;justify-content:center}
+button:active{transform:scale(.985)}button:disabled{opacity:.5}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #e6a33c;outline-offset:2px}
+.wide{width:100%;margin-top:12px}.mint{background:#dff2ed;color:#095e59}.gold{background:var(--warm);color:#142e42}.plain{background:none;color:var(--teal);padding:8px;font-size:14px}.red{color:#a23727;background:#fff0e8}
+h1,h2,h3,p{margin:0}h1{font-size:27px;line-height:1.17;letter-spacing:-.85px;margin:12px 0 8px}h2{font-size:19px;letter-spacing:-.45px;margin:24px 0 10px}h3{font-size:16px;line-height:1.35;margin-bottom:5px}p,small{color:#516977}p{margin:6px 0 10px}small{display:block;font-size:13px;line-height:1.48}
+.preview{padding:9px 10px;font-size:12px;background:#fff0d5;text-align:center;color:#704608;font-weight:650}
+.hero{border-radius:25px;overflow:hidden;position:relative;background:#123349;color:white;padding:21px 20px 25px;isolation:isolate}
+.hero>svg{position:absolute;bottom:0;right:0;height:100%;width:100%;z-index:-1;pointer-events:none}.hero h1{font-size:29px;margin:14px 0 10px;max-width:74%}.hero p{color:#e0f1f3;max-width:66%;font-size:14px;margin-bottom:15px}.hero button{font-size:14px;min-height:42px}
+.kicker{font-size:11px;letter-spacing:1.2px;font-weight:750;text-transform:uppercase;color:#096960}.hero .kicker{color:#99e6d4}
+.card,.box{background:white;border:1px solid #dce8e5;border-radius:20px;margin:10px 0;overflow:hidden}.box{padding:17px}
+.row{gap:12px;padding:14px;text-align:left;background:white;width:100%;color:inherit;border-radius:0;justify-content:initial;font-size:15px}
+.row+.row,details+details{border-top:1px solid #e9efee}.row small{font-weight:400;margin-top:2px}
+.grow{flex:1;min-width:0;overflow-wrap:anywhere}.row strong{font-weight:680}
+.notice{padding:13px 15px;border-radius:16px;background:#fcf0d9;color:#71470f;font-size:14px;margin:12px 0}.notice.ok{color:#105f55;background:#e0f3ee}.notice button{margin:9px 0 0}
+input,select{display:block;width:100%;background:white;border:1px solid #cddcd9;border-radius:12px;padding:12px;min-height:48px;font-size:16px}
+label{display:block;margin:14px 0 6px;font-weight:620;font-size:14px}
+.row select{width:113px;min-height:43px;padding:8px;font-size:13px;font-weight:650;background:#e3f4ee;border:none;color:#075e57}
+.row select[data-m="1"]{color:#8e3c2a;background:#fcebe4}.row select[data-m="0"]{color:#5e6b72;background:#eef1f2}
+.badge{display:inline-flex;align-items:center;gap:5px;background:#e2f1ee;color:#145e56;border-radius:30px;font-size:12px;font-weight:650;padding:7px 11px}
+.sw{width:50px;height:29px;border-radius:20px;padding:4px;background:#c3d0d1;display:block;flex-shrink:0}.sw:before{content:'';display:block;width:21px;height:21px;border-radius:21px;background:white;box-shadow:0 1px 3px #0001}
+[aria-checked=true] .sw{background:#08776a}[aria-checked=true] .sw:before{margin-left:auto}
+nav{background:#fff;border-top:1px solid #dce6e4;position:fixed;z-index:3;bottom:0;width:100%;max-width:560px;padding:7px 4px calc(9px + env(safe-area-inset-bottom));justify-content:space-around}
+nav button{flex:1;flex-direction:column;background:transparent;color:#526c78;font-size:11px;gap:4px;padding:8px 0}
+nav button.sel{color:#05645a;background:#e5f5ef}
+svg{display:block;flex-shrink:0}
+#toast{pointer-events:none;display:none;position:fixed;bottom:96px;left:50%;transform:translateX(-50%);z-index:8;max-width:460px;width:90%;background:#112e43;color:white;padding:15px 17px;border-radius:16px;text-align:center;box-shadow:0 8px 22px #193b4a25}
+#target{margin:0 18px 12px}#target button{width:100%;font-size:13px;padding:9px;min-height:40px}
+.pin{letter-spacing:.4em;text-align:center;font-size:22px}.err{color:#a33423;font-size:14px;min-height:18px;margin-top:9px}
+details{padding:15px 17px}summary{font-weight:680}details p{font-size:14px}
+.mark{margin:20px 0 12px;background:#e5f4ee;color:#12645e;padding:14px;border-radius:14px;font-weight:620;overflow-wrap:anywhere}
+code{font-size:16px;overflow-wrap:anywhere;user-select:text} .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+[hidden]{display:none!important}.fine{font-size:13px;margin:14px 2px}
+.hero .kicker{max-width:78%}@media(min-width:470px){.hero{min-height:273px}.hero h1{font-size:32px}.hero p{max-width:59%}}@media(max-width:370px){main{padding-inline:12px}.row{padding:12px 10px;gap:8px}.hero h1{font-size:26px}.hero p{max-width:64%}.hero{padding:18px 15px}.row .icon{width:33px;height:35px}.row select{width:100px}}
+.agebox{background:white;border-radius:20px;padding:13px 15px;border:1px solid #d8e7e4;margin-top:14px}
+.agebox label{margin:0;font-weight:720;font-size:15px}.agebox small{margin-top:3px}
+.stepper{display:flex;align-items:center;gap:3px}.stepper button{font-size:23px;font-weight:500;min-height:43px;width:43px;padding:0;background:#e1f2ed;color:#075e57}
+.stepper output{font-size:21px;font-weight:750;min-width:46px;text-align:center}
+.agebox input[type=range]{display:block;border:0;padding:0;min-height:30px;accent-color:#087769;margin:8px 0 3px;cursor:pointer}
+.agebox .levels{display:flex;justify-content:space-between;gap:4px}.levels span{flex:1;border-radius:9px;text-align:center;font-size:12px;padding:6px 0;font-weight:650;background:#e5f4ee;color:#105f55}.levels .stop{background:#fce9df;color:#8d3528}
+@media(max-width:355px){.agebox{padding:11px}.agebox label{font-size:14px}.stepper button{width:38px}.agebox .space{gap:5px}}
+#sending{position:fixed;inset:0;background:#0b2c4285;z-index:20;display:grid;place-content:center;padding:20px}
+#sending .box{background:white;margin:0;box-shadow:0 16px 36px #071a2e20}
+.tabs{display:flex;gap:4px;border-radius:16px;background:#e0ebe8;padding:4px;margin:14px 0}
+.tabs button{flex:1;background:none;color:#35605d;font-size:14px;padding:9px 6px}
+.tabs button[aria-pressed=true]{background:#fff;color:#095f55;box-shadow:0 1px 3px #052a301a}
+.steps{padding-left:21px;margin:10px 0;color:#375364;font-size:14px}.steps li{margin-bottom:7px}
+</style>
+<body>
+<div id="shell"><div class="preview" id="sample" hidden>Prévia interativa • Nenhum bloqueio é aplicado</div><header><div class="brand"><svg width="34" height="38" viewBox="0 0 34 38"><path fill="#16786b" d="M17 0 27 7H7zM8 16H26V19H8zM12 20H22L26 35H8Z"/><path fill="#f2a641" d="M12 8H22V14H12zM10 9 1 6V16L10 13ZM24 9 33 6V16L24 13Z"/><path fill="#fff" d="M10 26L24 23V27L10 30Z"/><path d="M2 34Q9 31 17 34T32 34" stroke="#112e43" fill="none" stroke-width="3"/></svg>Farol</div><div id="lock"></div></header><div id="target"></div><main id="main"></main><nav id="nav" hidden></nav></div><div role="status" id="toast"></div>
+<div id="sending" role="status" hidden><div class="box"><h3>Conectando ao outro celular…</h3><small>Aguarde a confirmação das regras.</small></div></div><script>
+'use strict'
+const $=id=>document.getElementById(id), B=window.FarolAndroid, demo=!B, main=$('main')
+const names=['WhatsApp','Telegram','Discord','Mensagens','YouTube','Play Animes TV','Roblox','Netflix','Prime Video','Disney+','HBO Max','Crunchyroll','Globoplay']
+const topics=['Início','Mídia','Títulos','Conversas','Família']
+const paths=['M3 11 12 3l9 8v10h-6v-7H9v7H3Z','M3 5h18v14H3z M10 9l5 3-5 3Z','M5 3h14v18l-7-5-7 5z','M4 4h16v13H9l-5 4z M8 9h8m-8 4h5','M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-3a6 6 0 0 1 12 0v3m1-17a4 4 0 0 1 0 7m2 2a6 6 0 0 1 5 6v2','M6 10V7a6 6 0 1 1 12 0v3M4 10h16v11H4z M12 14v3','M9 5l7 7-7 7','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M12 6v6l4 2','M5 5l14 14M19 5 5 19','M3 9a14 14 0 0 1 18 0M6 13a10 10 0 0 1 12 0M9 17a5 5 0 0 1 6 0M12 20h.1','M4 3h16v18H4zM8 7h8m-8 4h8m-8 4h5']
+function ico(i){return '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[i]+'"/></svg>'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const sea='<svg aria-hidden="true" viewBox="0 0 360 230" preserveAspectRatio="xMaxYMax slice"><defs><linearGradient id="sky" x1="0" x2="1"><stop offset="0" stop-color="#123349"/><stop offset="1" stop-color="#205567"/></linearGradient><linearGradient id="beam"><stop stop-color="#ffe2a3" stop-opacity="0"/><stop offset="1" stop-color="#ffd386" stop-opacity=".72"/></linearGradient></defs><path fill="url(#sky)" d="M0 0h360v230H0z"/><g fill="#ffe9bb"><circle cx="250" cy="43" r="1.6"/><circle cx="320" cy="24" r="1.3"/><circle cx="218" cy="17" r="1"/><path d="M336 47q-11 4-14-8-4 9 4 13 7 3 10-5"/></g><path d="M282 79 140 12v47l142 30" fill="url(#beam)"/><path d="m298 79 62-26v26l-62 10" fill="#f4c17c" opacity=".36"/><path fill="#ffc26c" d="M277 75l13-12 13 12zM282 78h16v13h-16z"/><path fill="#fdf2db" d="M273 93h34v4h-34zM280 98h20l12 82h-44z"/><path fill="#23aa99" d="m278 115 24-7 2 14-28 8zM273 149l34-10 2 14-39 10z"/><path fill="#123349" d="M287 180v-12a4 4 0 0 1 8 0v12M282 178l32-6 38 22-128 1z"/><path fill="#276478" d="M90 214q105-28 180-18t90-6v40H0z"/><path fill="#358090" d="M0 220Q184 201 258 210T360 198v32H0z"/><path fill="#54b9ae" d="M100 230q140-19 181-11t79-4v15z"/><path d="M272 198h30m-20 6h26m-36 8h20" stroke="#ffdb9a" stroke-width="2" stroke-linecap="round"/></svg>'
+let rev='',connection='',channel='',task=null
+let age=12,page=0,mode=[],hours='-',items=[],remote=false,ip='',key='',mock='1111222222222\n-\n12\n',open=false,timeout
+function notice(s){clearTimeout(timeout);$('toast').textContent=s;$('toast').style.display='block';timeout=setTimeout(()=>$('toast').style.display='none',3400)}
+function parse(text){let a=text.split('\n');mode=a[0].split('');hours=a[1];age=Number(a[2]);items=a.slice(3).filter(Boolean).map(row=>[row.slice(0,row.indexOf('|')),row.slice(row.indexOf('|')+1)])}
+function serial(){return [mode.join(''),hours,age,items.map(a=>a.join('|')).join('\n')].join('\n')}
+function transfer(address,code,command,done){
+ if(task!==null||!open)return
+ if(!B.request(address,code,command)){done('');return}
+ $('sending').hidden=false
+ $('shell').inert=true
+ let until=Date.now()+16500
+ task=setInterval(()=>{
+   let reply=B.answer()
+   if(reply==='waiting' && Date.now()<until)return
+   if(reply==='waiting'){B.cancel();reply=''}
+   clearInterval(task);task=null
+   $('sending').hidden=true
+   $('shell').inert=false
+   if(open)done(reply)
+ },160)
+}
+function persist(before){
+ let data=serial()
+ function finish(ok,message){
+  if(!ok)parse(before)
+  show(page,false)
+  notice(message)
+ }
+ if(data.split('\n').slice(3).join('\n').length>3000)return finish(false,'A lista atingiu o limite. Remova algum título.')
+ if(demo){mock=data;return finish(true,'Alteração simulada')}
+ if(!remote){const ok=B.save(data);return finish(ok,ok?'Regras salvas neste celular.':'Não foi possível salvar. Confira o PIN.')}
+ transfer(ip,key,'change\n'+rev+'\n'+data,reply=>{
+  if(/^ok\n[A-Za-z0-9_-]{16}$/.test(reply)){rev=reply.slice(3);finish(true,'O celular da criança confirmou a alteração.')}
+  else if(reply==='stale')finish(false,'As regras mudaram. Em Família, toque em Atualizar regras.')
+  else finish(false,'Sem confirmação. Confira a conexão e atualize as regras em Família.')
+ })
+}
+function tile(i,name,hint,action){return '<button class="row" onclick="'+action+'"><span class="icon">'+ico(i)+'</span><span class="grow"><strong>'+name+'</strong><small>'+hint+'</small></span>'+ico(6)+'</button>'}
+function gate(change=false){
+ open=false;$('nav').hidden=true;$('lock').innerHTML='';$('target').innerHTML=''
+ let create=!B.created(),twice=create||change
+ main.innerHTML='<div class="hero">'+sea+'<div class="kicker">Proteção familiar</div><h1>'+(create?'Boas-vindas<br>ao Farol':change?'Alterar PIN':'Área da família')+'</h1><p>'+(create?'Você escolhe os limites para assistir, jogar e conversar.':'Use o PIN de responsável deste aparelho.')+'</p></div><div class="box"><h3>'+(create?'Crie o PIN de responsável':change?'Escolha o novo PIN':'Digite seu PIN')+'</h3><small>Use seis números. Mantenha o PIN só com os responsáveis. Não há recuperação por e-mail.</small><label for="pin">PIN</label><input type="password" inputmode="numeric" maxlength="6" class="pin" autocomplete="off" id="pin">'+(twice?'<label for="repeat">Repita o PIN</label><input type="password" inputmode="numeric" maxlength="6" class="pin" autocomplete="off" id="repeat">':'')+'<div role="alert" class="err" id="err"></div><button class="wide" id="enter">'+(twice?'Salvar PIN':'Entrar')+'</button></div><small>Os limites só funcionam no aparelho da criança após a ativação. O PIN protege o painel. As configurações do Android continuam acessíveis.</small>'
+ $('enter').onclick=()=>{let p=$('pin').value;if(twice&&p!==$('repeat').value){$('err').textContent='Os números não coincidem.';return}
+ let msg=B.enter(p,change);$('pin').value='';if(twice)$('repeat').value='';if(msg){$('err').textContent=msg;return}start(create?4:0)}
+ main.onkeydown=e=>{if(e.key==='Enter'&&$('enter'))$('enter').click()}
+ window.scrollTo(0,0)
+}
+function start(n=0){channel=connection=rev='';remote=false;ip=key='';let s=demo?mock:B.read();if(!s){gate();return}open=true;parse(s);show(n)}
+function resetPanel(){if(demo)return;clearInterval(task);task=null;$('sending').hidden=true;$('shell').inert=false;channel=connection=rev='';B.lock();ip=key='';items=[];mode=[];remote=false;gate()}
+function refreshPanel(){if(!demo&&!open)gate()}
+function show(n,scroll=true){
+ if(!open || task!==null)return
+ if(n!==page)channel=""
+ page=n;let y=window.scrollY
+ $('lock').innerHTML=demo?'<span class="badge">Responsável</span>':'<button class="plain" onclick="resetPanel()">'+ico(5)+' Fechar painel</button>'
+ $('target').innerHTML=remote?'<button class="mint" onclick="start(4)">'+ico(9)+' Vinculado por '+connection+' • Voltar ao meu</button>':''
+ $('nav').hidden=false
+ $('nav').innerHTML=topics.map((t,i)=>'<button class="'+(n===i||n===5&&i===1||n>=6&&i===4?'sel':'')+'" onclick="show('+i+')">'+ico(i)+t+'</button>').join('')
+ main.innerHTML=[home,media,titles,chat,family,schedule,guide,connect,activate][n]()
+ window.scrollTo(0,scroll?0:y)
+}
+function ageBox(){
+ return '<section class="agebox"><div class="space"><label for="ageRange">Bloquear a partir de</label><div class="stepper"><button aria-label="Diminuir idade" onclick="adjust(age-1)" '+(age===1?'disabled':'')+'>−</button><output id="ageShow" for="ageRange">'+age+'+</output><button aria-label="Aumentar idade" onclick="adjust(age+1)" '+(age===18?'disabled':'')+'>+</button></div></div><input id="ageRange" type="range" min="1" max="18" value="'+age+'" oninput="drawAge(+this.value)" onchange="adjust(+this.value)"><div class="levels" id="examples">'+examples(age)+'</div><small id="explain">'+explain(age)+'</small></section>'
+}
+function examples(v){return [0,10,12,14,16,18].map(a=>'<span class="'+(a>=v?'stop':'')+'">'+(a>=v?'× ':'✓ ')+(a?a+'+':'L')+'</span>').join('')}
+function explain(v){return 'Inclui '+v+' '+(v===1?'ano':'anos')+' e acima. O bloqueio por título continua valendo.'}
+function drawAge(v){$('ageShow').textContent=v+'+';$('examples').innerHTML=examples(v);$('explain').textContent=explain(v)}
+function adjust(v){if(v===age||v<1||v>18)return;let old=serial();age=v;persist(old)}
+function home(){
+ let num=mode.slice(4).filter(m=>m==='2').length,all=mode.slice(4).filter(m=>m==='1').length,chat=mode.slice(0,4).filter(m=>m==='1').length
+ let status=demo?'Simulação local':remote?'Regras do aparelho vinculado':B.connected()&&B.consent()?'Serviço conectado neste celular':'Proteção local desligada'
+ return '<section class="hero">'+sea+'<div class="kicker">'+status+'</div><h1>Filtro de<br>idade '+age+'+</h1><p>Vale para as classificações visíveis nos apps em modo Filtrar.</p><button class="gold" onclick="show(2)">Bloquear título '+ico(6)+'</button></section>'+
+ (!demo&&!remote&&(!B.connected()||!B.consent())?'<button class="wide mint" onclick="show(4)">Configurar os celulares</button>':'')+
+ ageBox()+'<h2>Limites da família</h2><div class="card">'+tile(1,'Streaming, animes e jogos',num+' com filtro • '+all+(all===1?' bloqueado':' bloqueados'),'show(1)')+tile(2,'Títulos bloqueados',items.length?items.length+' na sua lista':'Adicione séries, vídeos ou jogos','show(2)')+tile(7,'Horário de pausa',hours==='-'?'Sem horário definido':hours.replace('-',' até '),'show(5)')+tile(3,'Conversas',chat+' de 4 grupos bloqueados','show(3)')+'</div>'+
+ '<div class="notice"><b>O filtro depende da tela.</b> Uma classificação ausente ou em imagem pode passar. Uma sugestão na tela também pode acionar o bloqueio.</div><div class="card">'+tile(10,'Controles das plataformas','Netflix, Prime Video, YouTube e Roblox','show(6)')+'</div>'
+}
+function media(){return '<h1>Vídeos e jogos</h1>'+ageBox()+'<p>Escolha como o Farol deve agir em cada aplicativo.</p><div class="notice ok"><b>Filtrar</b> procura indicações de '+age+'+ e títulos da lista. <b>Bloquear</b> limita todo o app. <b>Liberar</b> desativa as regras, inclusive a pausa.</div>'+
+ [['Vídeos e animes',[4,5,11]],['Filmes e séries',[7,8,9,10,12]],['Jogos',[6]]].map(([t,ids])=>'<h2>'+t+'</h2><div class="card">'+ids.map(i=>'<div class="row"><strong class="grow">'+names[i]+'</strong><select aria-label="'+names[i]+'" data-m="'+mode[i]+'" onchange="setMode('+i+',this.value)">'+['Liberar','Bloquear','Filtrar'].map((a,j)=>'<option value="'+j+'" '+(mode[i]==j?'selected':'')+'>'+a+'</option>').join('')+'</select></div>').join('')+'</div>').join('')+
+ '<div class="card">'+tile(7,'Pausa diária',hours==='-'?'Escolha um horário':hours,'show(5)')+tile(10,'Reforçar a proteção','Controles nativos de cada plataforma','show(6)')+'</div>'}
+function setMode(i,s){let old=serial();mode[i]=s;persist(old)}
+function titles(){return '<h1>Títulos bloqueados</h1><p>Adicione o nome como aparece na tela. Inclua o título original e traduções em entradas separadas.</p><div class="box"><label for="title" style="margin-top:0">Série, anime, filme, vídeo ou jogo</label><input id="title" maxlength="90" placeholder="Digite o título" autocomplete="off"><label for="where">Onde bloquear</label><select id="where"><option value="*">Todas as plataformas com filtro</option>'+names.map((s,i)=>i<4?'':'<option value="'+i+'">'+s+'</option>').join('')+'</select><button class="wide" onclick="add()">Adicionar à lista</button></div><h2>Minha lista · '+items.length+'</h2>'+
+ (items.length?'<div class="card">'+items.map(([scope,t],i)=>'<div class="row"><div class="grow"><strong>'+esc(t)+'</strong><small>'+(scope==='*'?'Todas com filtro':esc(names[scope]))+(scope!=='*'&&mode[scope]!=='2'?' • Filtro desligado':'')+'</small></div><button class="plain" aria-label="Remover '+esc(t)+'" onclick="removeItem('+i+')">'+ico(8)+'</button></div>').join('')+'</div>':'<div class="box"><h3>Nenhum título adicionado</h3><small>O filtro de idade funciona separadamente nos apps com a opção Filtrar.</small></div>')+'<p class="fine">Só vale para o texto que o Android expõe ao Farol. O app pode voltar à tela inicial se o título aparecer em uma recomendação.</p>'}
+function add(){let a=$('where').value,t=$('title').value.trim().replace(/\s+/g,' ');if(t.replace(/[\s.,!|?:;_-]/g,'').length<2)return notice('Escreva um nome com pelo menos duas letras ou números.')
+ if(items.some(x=>x[0]===a&&x[1].toLowerCase()===t.toLowerCase()))return notice('O título já está na lista.')
+ let prev=serial();items.unshift([a,t]);persist(prev)}
+function removeItem(i){let old=serial();items.splice(i,1);persist(old)}
+function chat(){return '<h1>Conversas</h1><p>Ative o bloqueio para voltar à tela inicial quando o app for aberto.</p><div class="card">'+names.slice(0,4).map((n,i)=>'<button role="switch" aria-checked="'+(mode[i]==='1')+'" class="row" onclick="setMode('+i+',\''+(mode[i]==='1'?'0':'1')+'\')"><span class="grow"><strong>'+n+'</strong><small>'+(mode[i]==='1'?'Bloqueio selecionado':'Liberado')+'</small></span><span class="sw"></span></button>').join('')+'</div><div class="notice">O bloqueio de Mensagens pode impedir a abertura de SMS importantes. Combine um meio de contato com a criança. O telefone continua disponível.</div><p class="fine">Inclui WhatsApp Business, Telegram X e versões comuns do Mensagens. Não impede respostas por notificações, acesso pelo navegador ou chats dentro de jogos.</p>'}
+function schedule(){let v=hours==='-'?['21:00','07:00']:hours.split('-');return '<h1>Pausa diária</h1><p>Interrompe os apps de mídia e jogos que estão em modo Filtrar. Usa o horário local do aparelho da criança.</p><div class="box"><h3>'+(hours==='-'?'Desativada':'Ativa · '+hours)+'</h3><div class="grid"><div><label for="from">Início</label><input type="time" id="from" value="'+v[0]+'"></div><div><label for="until">Fim</label><input type="time" id="until" value="'+v[1]+'"></div></div><button class="wide" onclick="saveHours()">Salvar horário</button>'+(hours!=='-'?'<button class="mint wide" onclick="saveHours(true)">Desativar pausa</button>':'')+'</div><small>A pausa pode atravessar a meia-noite. O áudio em segundo plano pode continuar.</small>'}
+function saveHours(off=false){let a=$('from').value,b=$('until').value;if(!off&&(!a||!b||a===b))return notice('Escolha dois horários diferentes.');let old=serial();hours=off?'-':a+'-'+b;persist(old)}
+function family(){
+ if(remote)return '<h1>Celular vinculado</h1><p>As alterações serão enviadas por '+connection+'. O outro celular precisa manter o serviço ativo.</p><div class="card">'+tile(9,'Atualizar regras','Ler novamente do aparelho vinculado','pair(true)')+tile(4,'Voltar ao meu aparelho','Editar configurações locais','start(4)')+tile(10,'Guia das plataformas','Restrições que precisam da sua conta','show(6)')+'</div>'
+ return '<h1>Configurar a família</h1><p>Instale o Farol nos dois Androids para administrar pelo Wi-Fi ou pela internet com o Tailscale. Para uso em um só aparelho, configure o celular da criança.</p><div class="card">'+tile(5,'Este é o celular da criança',demo?'Ver como ativar':B.connected()&&B.consent()?'Serviço conectado • Gerenciar':'Ativar os limites e gerar um código','show(8)')+tile(9,'Este é meu celular','Gerenciar à distância ou pelo Wi-Fi','show(7)')+'</div><h2>Orientações</h2><div class="card">'+tile(10,'Controles das plataformas','Complete a proteção na conta de cada serviço','show(6)')+(demo?'':tile(5,'Trocar o PIN local','Escolher seis novos números','gate(true)'))+'</div><div class="box"><h3>O que fica privado</h3><small>O Farol não guarda histórico de vídeos, conversas nem capturas de tela. O vínculo opcional permite consultar e editar as regras por uma conexão criptografada. Quem tiver o código e acesso à rede privada poderá alterar as regras. Não compartilhe o código ou o endereço em relatos de teste.</small></div><small>Farol · Versão experimental 0.2.0-alpha.1 para Android</small>'
+}
+function modes(){
+ return '<div class="tabs" aria-label="Tipo de conexão"><button aria-pressed="'+(channel==='vpn')+'" onclick="channel=\'vpn\';show(page,false)">Internet</button><button aria-pressed="'+(channel==='wifi')+'" onclick="channel=\'wifi\';show(page,false)">Wi-Fi local</button></div>'
+}
+function directions(v,child){
+ let vpn=channel==='vpn',ready=vpn?v[5]:v[6]
+ let status=demo?'Simulação • sem acesso à rede':ready?(vpn?'VPN compatível detectada':'Wi-Fi local detectado'):vpn?'Conecte o Tailscale e volte ao Farol.':'Conecte ao Wi-Fi doméstico sem VPN ativa.'
+ return '<h3>'+(vpn?'Internet com Tailscale':'Na mesma rede Wi-Fi')+'</h3>'+
+ (vpn?'<ol class="steps"><li>Instale o Tailscale nos dois Androids e conecte os dois à mesma rede privada da família.</li><li>Mantenha a VPN ativa nos dois celulares. O Farol deve estar incluído na VPN. Não abra portas no roteador.</li><li>'+(child?'Gere um código e informe os dados apenas ao responsável.':'Digite o endereço 100.x e o código gerados no celular da criança.')+'</li></ol><small>Use uma rede reservada à família. O Tailscale é um serviço externo. O Farol não pede sua senha do Tailscale.</small>':'<p>Conecte os dois celulares ao mesmo Wi-Fi de confiança. Este modo não precisa do Tailscale e exige que a VPN esteja desligada.</p>')+
+ '<div class="notice '+(ready?'ok':'')+'">'+status+'</div>'
+}
+function connect(){
+ let v=demo?['','','','','wifi','','']:B.pairing().split('\n')
+ if(!channel)channel=v[2]&&!v[2].startsWith('100.')?'wifi':'vpn'
+ let vpn=channel==='vpn',same=(v[2].startsWith('100.')===vpn)
+ return '<h1>Celular do responsável</h1><p>No celular da criança, abra Família e gere o código no modo desejado. Use a mesma opção nos dois aparelhos.</p>'+modes()+'<div class="box">'+directions(v,false)+'<label for="address">Endereço do celular da criança</label><input id="address" type="text" inputmode="text" autocapitalize="off" autocomplete="off" maxlength="15" placeholder="'+(vpn?'100.x.x.x':'192.168.x.x')+'" value="'+esc(same?v[2]:'')+'"><label for="secret">Código de vínculo</label><input id="secret" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" value="'+esc(same?v[3]:'')+'" maxlength="22" placeholder="22 caracteres"><button class="wide" onclick="pair(false)">Carregar regras da criança</button>'+(v[3]?'<button class="wide red" onclick="B.unlink(); show(7)">Esquecer neste celular</button>':'')+'</div><p class="fine">Só o celular da criança precisa de acessibilidade. Para invalidar o código, revogue o vínculo no aparelho da criança.</p>'
+}
+function pair(refresh){
+ if(demo)return notice('A prévia não conecta aparelhos. Instale o APK para testar o vínculo.')
+ let a=refresh?ip:$('address').value.trim(),k=refresh?key:$('secret').value.trim()
+ if(!/^[0-9]{1,3}(\.[0-9]{1,3}){3}$/.test(a)||(!refresh&&a.startsWith('100.')!==(channel==='vpn')))return notice('Confira o endereço e a opção de conexão.')
+ if(!/^[a-zA-Z0-9_-]{22}$/.test(k))return notice('Confira os 22 caracteres do código.')
+ transfer(a,k,'snapshot',data=>{
+  const cut=data.indexOf('\n')
+  if(cut<1||!/^[01]{4}[012]{9}\n/.test(data.slice(cut+1)))return notice('Sem conexão. Confira o modo, a rede, o código e o serviço. Use a versão 0.2 nos dois aparelhos.')
+  rev=data.slice(0,cut);ip=a;key=k;connection=a.startsWith('100.')?'internet privada':'Wi-Fi local';remote=true;parse(data.slice(cut+1));show(0);notice('Regras recebidas. Você está editando o celular vinculado.')
+ })
+}
+function receiver(v,enabled) {
+ if(v[1])channel=v[4]
+ if(!channel)channel='vpn'
+ let active=Boolean(v[1])
+ return '<div class="box"><h3>3. Vincular responsável · Opcional</h3><p>O vínculo autoriza a consulta e a alteração dos limites. As regras já recebidas valem mesmo sem rede.</p>'+(active?'':modes())+directions(v,true)+
+ (active?'<div class="mark">Endereço<br><code>'+esc(v[0]||'Aguardando rede compatível')+'</code><br>Código privado<br><code>'+esc(v[1])+'</code></div><small>Para trocar de modo, revogue o vínculo e crie outro. Não divulgue estes dados.</small><button class="red wide" onclick="receive(false)">Revogar vínculo</button>':'<button class="mint wide" '+(!demo&&!enabled?'disabled':'')+' onclick="receive(true)">Gerar código de vínculo</button>')+'</div>'
+}
+function activate(){
+ let on=!demo&&B.connected(),allow=!demo&&B.consent(),vals=demo?['','','','','wifi','','']:B.pairing().split('\n')
+ return '<h1>Celular da criança</h1><div class="notice '+(on&&allow?'ok':'')+'">'+(on&&allow?'Serviço conectado. Teste os bloqueios neste aparelho.':'Proteção desligada. Ative as duas etapas abaixo.')+'</div><div class="box"><h3>1. Autorizar o Farol</h3><p>Explique os limites à criança. Com a acessibilidade, o Farol identifica o app em uso. Em vídeos e jogos com filtro, compara textos visíveis com idades e títulos. Se houver uma restrição, tenta voltar ao início do Android.</p><p>Essa permissão é ampla. O Farol não armazena o texto das telas. Nos apps de conversa, usa apenas a identificação do aplicativo e o evento de abertura.</p><small>O filtro pode falhar ou reagir a uma sugestão. O PIN não impede a desativação do serviço ou a desinstalação.</small><button class="wide '+(allow?'red':'')+'" onclick="allowService('+(allow?'false':'true')+')">'+(allow?'Suspender regras e revogar vínculo':'Li e autorizo o uso descrito')+'</button></div><div class="box"><h3>2. Acessibilidade do Android</h3><p>Selecione Farol em aplicativos ou serviços instalados. Ao voltar, entre com o PIN.</p><button class="wide mint" '+(!allow&&!demo?'disabled':'')+' onclick="settings()">Abrir acessibilidade</button></div>'+receiver(vals,on&&allow)
+}
+function allowService(v){if(demo)return notice('Na prévia, as permissões estão desativadas.');if(!B.enable(v))notice('Não foi possível salvar a autorização.');show(8,false)}
+function settings(){if(demo)return notice('Esta opção só funciona no APK instalado.');B.settings()}
+function receive(v){if(demo)return notice('É preciso instalar o APK nos dois celulares.');if(!B.receive(v,channel==='vpn'))notice('Confira se o serviço e a conexão escolhida estão ativos.');show(8,false)}
+function guide(){return '<h1>Reforce os limites</h1><p>Estas opções ficam nas contas das plataformas. O Farol não altera as contas por você.</p><div class="card">'+[
+ ['Netflix','No perfil da criança, abra as restrições de visualização. Defina a classificação máxima abaixo de '+age+' '+(age===1?'ano':'anos')+' e adicione títulos às restrições do perfil. Proteja os perfis de adulto com PIN.'],
+ ['Prime Video','Em Conta e configurações, abra Permissões ou Restrições. Use um PIN e escolha o maior nível abaixo de '+age+' '+(age===1?'ano':'anos')+' disponível. Confira os dispositivos aos quais se aplica.'],
+ ['YouTube e YouTube Kids','O YouTube comum não informa a idade de todo vídeo. Para maior controle, bloqueie o app comum e use o YouTube Kids com Aprovar conteúdo por conta própria. Selecione só vídeos ou canais revisados.'],
+ ['Play Animes TV e Crunchyroll','Confira se o perfil permite limitar a maturidade. Adicione o nome em português e o original na lista do Farol. Teste a página do anime e a reprodução. Se o título não for detectado, use Bloquear para o app inteiro.'],
+ ['Roblox','Na conta vinculada do responsável, abra Restrições de conteúdo. Em Maturidade do conteúdo, escolha um nível adequado. Em Jogos bloqueados, use + e pesquise cada jogo. Revise também a comunicação. Os níveis próprios do Roblox não equivalem diretamente às faixas brasileiras.'],
+ ['Disney+, HBO Max e Globoplay','Confira os controles do perfil infantil em cada conta. Limite a classificação abaixo de '+age+' '+(age===1?'ano':'anos')+' quando essa faixa estiver disponível. Restrinja o acesso aos perfis dos adultos.'],
+ ['Android e Family Link','Use os Limites de apps do Family Link para reforçar bloqueios de aplicativos inteiros. Revise downloads, versões web e respostas pelas notificações. O Farol não controla o navegador nem outros aparelhos.'],
+ ['Como testar','Adicione temporariamente à lista um título adequado que esteja disponível. Abra sua página. Confira se o Android volta ao início e remova o título de teste. Teste também um título permitido. Se nenhuma regra funcionar, confira a acessibilidade em Família.']
+ ].map(([t,p])=>'<details><summary>'+t+'</summary><p>'+p+'</p></details>').join('')+'</div><p class="fine">Quando o conteúdo não mostra uma indicação reconhecível, o filtro de idade pode deixá-lo passar. Um anúncio, comentário ou recomendação também pode acionar a saída do app.</p>'}
+if(demo){$('sample').hidden=false;start()}else gate()
+</script></body></html>
