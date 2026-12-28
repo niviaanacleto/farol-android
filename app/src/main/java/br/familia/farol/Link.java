@@ -29,7 +29,7 @@ final class Link implements Runnable {
         new SecureRandom().nextBytes(b);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(b);
     }
-    private static String crypt(String data, String key, String context, boolean seal) throws Exception {
+    static String crypt(String data, String key, String context, boolean seal) throws Exception {
         Base64.Decoder d = Base64.getUrlDecoder();
         Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
         if (!seal && data.length() < 39) throw new Exception();
@@ -104,6 +104,9 @@ final class Link implements Runnable {
         }
     }
     static String send(Context host,String ip,String key,String req) {
+        return exchange(host,ip,key,req,41917);
+    }
+    static String exchange(Context host,String ip,String key,String req,int port) {
         if (key==null || !key.matches("[a-zA-Z0-9_-]{22}")) return "";
         String result="";
         Socket s=new Socket();
@@ -112,7 +115,7 @@ final class Link implements Runnable {
             InetAddress own=Route.local(host,Route.overlay(ip));
             if (dst!=null && own!=null && !own.equals(dst)) {
                 s.bind(new InetSocketAddress(own,0));
-                s.connect(new InetSocketAddress(dst,41917),5000);
+                s.connect(new InetSocketAddress(dst,port),5000);
                 s.setSoTimeout(5000);
                 DataInputStream in=new DataInputStream(s.getInputStream());
                 String nonce=in.readUTF();

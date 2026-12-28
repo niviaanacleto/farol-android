@@ -23,6 +23,7 @@ public final class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         panel = new Panel(this);
         web.addJavascriptInterface(panel, "FarolAndroid");
+        web.addJavascriptInterface(new SafetyPanel(this,panel), "FarolSafety");
         web.setWebViewClient(new LocalPage());
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
