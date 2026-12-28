@@ -1,0 +1,83 @@
+name: Farol • Preparar Google Play
+on:
+  push:
+    branches:
+      - preparacao-google-play
+    paths:
+      - '.github/workflows/preparar-play.yml'
+      - 'app/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'test/*.java'
+permissions:
+  contents: read
+concurrency:
+  group: preparacao-google-play
+  cancel-in-progress: true
+jobs:
+  pacote:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Obter o código desta revisão
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configurar Android 36 e Gradle 8.11.1
+        run: |
+          set -euo pipefail
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;35.0.0' >/dev/null
+          cd "$RUNNER_TEMP"
+          dist=gradle-8.11.1-bin.zip
+          base=https://services.gradle.org/distributions
+          curl -fLsS --retry 3 "$base/$dist" -o "$dist"
+          sum="$(curl -fLsS --retry 3 "$base/$dist.sha256")"
+          echo "$sum  $dist" | sha256sum -c -
+          unzip -q "$dist"
+          echo "$RUNNER_TEMP/gradle-8.11.1/bin" >> "$GITHUB_PATH"
+      - name: Testar regras e alertas
+        run: |
+          set -eu
+          javac --release 8 -encoding UTF-8 -d "$RUNNER_TEMP/testes" app/src/main/java/br/familia/farol/{Policy,SafetyLogic}.java test/*.java
+          java -cp "$RUNNER_TEMP/testes" br.familia.farol.PolicyTest
+          java -cp "$RUNNER_TEMP/testes" br.familia.farol.SafetyTest
+          node -e "const html=require('fs').readFileSync('app/src/main/assets/index.html','utf8');new (require('vm').Script)(html.split('<script>')[1].split('</script>')[0]);"
+      - name: Gerar Android App Bundle sem assinatura
+        run: gradle --no-daemon --console=plain :app:bundleRelease
+      - name: Conferir recursos, manifesto e pacote
+        run: |
+          set -eu
+          mkdir entrega
+          cp app/build/outputs/bundle/release/app-release.aab entrega/Farol-0.3.1-play.1-sem-assinatura.aab
+          python3 - <<'PY'
+          import zipfile, pathlib, xml.etree.ElementTree as ET
+          root = pathlib.Path("app/src/main")
+          bundle = next(pathlib.Path("entrega").glob("*.aab"))
+          with zipfile.ZipFile(bundle) as z:
+              assert not z.testzip()
+              assert z.read("base/assets/index.html") == (root/"assets/index.html").read_bytes()
+              assert z.read("base/dex/classes.dex").startswith(b"dex")
+              assert "BundleConfig.pb" in z.namelist()
+              manifest = z.read("base/manifest/AndroidManifest.xml")
+              assert b"isMonitoringTool" in manifest and b"child_monitoring" in manifest
+              assert b"android.permission.CAMERA" not in manifest
+              assert b"android.permission.RECORD_AUDIO" not in manifest
+              assert b"android.permission.ACCESS_BACKGROUND_LOCATION" not in manifest
+              assert not any(n.endswith((".RSA",".DSA",".EC",".jks",".p12")) for n in z.namelist())
+              assert b"Pol\xc3\xadtica de Privacidade" in z.read("base/assets/index.html")
+          print("Estrutura do pacote e avisos de privacidade conferidos.")
+          PY
+          cd entrega
+          sha256sum *.aab | tee SHA256.txt
+          echo '### Farol 0.3.1-play.1 · Android 16' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Testes de regras e SOS aprovados. AAB de teste sem assinatura. A versão exige contato de suporte, revisão de privacidade e validação em aparelhos reais antes do envio.' >> "$GITHUB_STEP_SUMMARY"
+          cat SHA256.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Guardar AAB para revisão técnica
+        uses: actions/upload-artifact@v4
+        with:
+          name: Farol-Google-Play-nao-assinado
+          path: entrega/
+          if-no-files-found: error
+          retention-days: 30
