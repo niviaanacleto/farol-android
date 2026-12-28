@@ -2,9 +2,13 @@
 
 Controle familiar para vídeos, séries, animes, jogos e conversas. O responsável pode ajustar as regras no próprio celular da criança ou em outro Android pelo Wi-Fi local ou pela internet com Tailscale.
 
-**0.3.0-alpha.1 · versão experimental.** Ainda não validada em celulares reais. Para os primeiros testes, use aparelhos de adultos, perfis de teste e conteúdo adequado. Mantenha os controles parentais das plataformas.
+**0.3.1-play.1 · preparação para a Google Play, sem envio à loja.** Ainda não validada em celulares reais. Para os primeiros testes, use aparelhos de adultos, perfis de teste e conteúdo adequado. Mantenha os controles parentais das plataformas.
 
-[Baixar a versão de teste](https://github.com/niviaanacleto/farol-android/releases/tag/v0.3.0-alpha.1) · [Como contribuir](CONTRIBUTING.md) · [Enviar uma sugestão](https://github.com/niviaanacleto/farol-android/issues/new) · [Privacidade e segurança](SECURITY.md)
+[Baixar a versão anterior 0.3 no GitHub](https://github.com/niviaanacleto/farol-android/releases/tag/v0.3.0-alpha.1) · [Como contribuir](CONTRIBUTING.md) · [Enviar uma sugestão](https://github.com/niviaanacleto/farol-android/issues/new) · [Privacidade e segurança](SECURITY.md)
+
+## Antes de enviar à Google Play
+
+Esta branch prepara o código 4 para Android 16. O AAB de verificação não é assinado. Não publique o artefato de CI na loja. Escolha a identidade de assinatura, revise a [minuta de privacidade](privacidade.html), substitua as pendências de contato também no HTML do app e disponibilize uma página pública estável. Os filtros exigem autorização local, o aviso contínuo e a permissão de acessibilidade. O SOS requer notificações e, no aparelho de origem, localização precisa. Confira o app em dois aparelhos físicos, valide o público-alvo e as declarações antes de solicitar a revisão.
 
 ## O que o Farol faz
 
@@ -63,10 +67,10 @@ No modo **Wi-Fi local**, os dois aparelhos devem estar na mesma rede doméstica 
 
 ## Compilar e testar
 
-O projeto usa Android Gradle Plugin 8.7.3, JDK 17, Gradle 8.9 e Android SDK 35. Abra a raiz no Android Studio ou use o Gradle instalado localmente. A distribuição do Gradle e sua chave de assinatura são externas ao projeto.
+O projeto usa Android Gradle Plugin 8.10.1, JDK 17, Gradle 8.11.1 e Android SDK 36. Abra a raiz no Android Studio ou use o Gradle instalado localmente. A distribuição do Gradle e sua chave de assinatura são externas ao projeto.
 
 ```sh
-gradle :app:assembleDebug
+gradle :app:assembleDebug :app:bundleRelease
 javac -encoding UTF-8 --release 8 -d testes app/src/main/java/br/familia/farol/Policy.java test/PolicyTest.java
 java -cp testes br.familia.farol.PolicyTest
 javac -encoding UTF-8 --release 8 -d testes app/src/main/java/br/familia/farol/SafetyLogic.java test/SafetyTest.java
