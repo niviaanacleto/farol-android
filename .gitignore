@@ -1,0 +1,17 @@
+*.apk
+*.aab
+*.keystore
+*.jks
+*.p12
+*.pem
+*.local
+local.properties
+.env*
+.gradle/
+.idea/
+build/
+testes/
+*.iml
+*.class
+*.dex
+*.log
