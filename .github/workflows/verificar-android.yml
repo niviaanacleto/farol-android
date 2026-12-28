@@ -43,7 +43,13 @@ jobs:
           set -eu
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sdkmanager --install "emulator" "$SYSTEM_IMAGE" >/dev/null
-          echo no | avdmanager create avd --name farol --package "$SYSTEM_IMAGE" --force
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | avdmanager create avd --name farol --device pixel --package "$SYSTEM_IMAGE" --path "$ANDROID_AVD_HOME/farol.avd" --force
+          test -s "$ANDROID_AVD_HOME/farol.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-30\n' "$ANDROID_AVD_HOME/farol.avd" > "$ANDROID_AVD_HOME/farol.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
       - name: Instalar o APK e conferir a primeira tela em Android 11
         run: |
           set -eu
@@ -68,6 +74,7 @@ jobs:
           done
           if [[ "$boot" != "1" ]]; then tail -60 emulator.log; exit 1; fi
           adb shell input keyevent 82
+          adb shell wm dismiss-keyguard || true
           adb install -r "$APK"
           adb logcat -c
           adb shell am start -W -n br.familia.farol/.MainActivity
