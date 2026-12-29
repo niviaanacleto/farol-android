@@ -34,6 +34,10 @@ public final class MainActivity extends Activity {
         panel.active = true;
         web.evaluateJavascript("if(window.refreshPanel)refreshPanel()", null);
     }
+    @Override protected void onDestroy() {
+        if(panel!=null)panel.dispose();
+        super.onDestroy();
+    }
     @Override protected void onPause() {
         panel.active = false;
         panel.lock();

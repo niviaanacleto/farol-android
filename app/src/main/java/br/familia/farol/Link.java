@@ -111,15 +111,24 @@ final class Link implements Runnable {
             return "";
         } finally {EDIT.unlock();}
     }
+    static volatile boolean receiveFailed;
     private void deliver() throws Exception {
         for (int i=3;i>=0 && on() && online();i--) {
             String key=keyAt(p,i);
             if (key.isEmpty())continue;
             String[] q=relay.receive(key,"rules");
+            receiveFailed=false;
             if(q==null || !running)continue;
             String reply=respond(p,key,q[1],true);
             if (!reply.isEmpty() && running && online() && (i==3 || key.equals(keyAt(p,i))))
-                Relay.reply(key,"rules",q[0],reply);
+                {
+                    try {Relay.reply(key,"rules",q[0],reply);}
+                    catch(Relay.Busy limited){throw limited;}
+                    catch(java.io.IOException lost){
+                        if(running && online() && (i==3 || key.equals(keyAt(p,i))))
+                            Relay.reply(key,"rules",q[0],reply);
+                    }
+                }
         }
     }
     private InetAddress endpoint() {
@@ -142,15 +151,21 @@ final class Link implements Runnable {
                         }
                     }
                 }
-            } catch(Exception ignored) {}
+            } catch(Exception unavailable) {if(online()) receiveFailed=true;}
             try {
                 if (server!=null) server.close();
-                Thread.sleep(on() && online() ? 8000L : 1800L);
+                boolean inviting=online() && !keyAt(p,3).isEmpty();
+                // Leitura prioritária por dois minutos. Em repouso, manter o intervalo normal.
+                long pause=inviting ? (receiveFailed?3500L:1250L) : on() && online()?8000L:1500L;
+                for(long ms=0;ms<pause && running;ms+=250L){
+                    if(!inviting && online() && !keyAt(p,3).isEmpty())break;
+                    Thread.sleep(250L);
+                }
             } catch(Exception ignored) {}
         }
     }
     static String send(Context host,String ip,String key,String req) {
-        if (Relay.online(ip) && key!=null && key.matches("[a-zA-Z0-9_-]{22}")) return Relay.ask(key,"rules",req);
+        if (Relay.online(ip) && key!=null && key.matches("[a-zA-Z0-9_-]{22}")) return Relay.askRules(key,req);
         return exchange(host,ip,key,req,41917);
     }
     static String exchange(Context host,String ip,String key,String req,int port) {

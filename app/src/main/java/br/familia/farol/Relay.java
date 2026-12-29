@@ -19,6 +19,7 @@ final class Relay {
         h.init(new SecretKeySpec(Base64.getUrlDecoder().decode(key), "HmacSHA256"));
         return Base64.getUrlEncoder().withoutPadding().encodeToString(h.doFinal(("farol/v4/"+label).getBytes(UTF_8)));
     }
+    static final class Busy extends java.io.IOException {}
     static String post(String box, String payload) throws Exception {
         HttpsURLConnection c = (HttpsURLConnection)new URL(URL_V1).openConnection();
         c.setInstanceFollowRedirects(false);
@@ -35,7 +36,8 @@ final class Relay {
             OutputStream out = c.getOutputStream();
             out.write(data);
             out.close();
-            if (c.getResponseCode()!=200) throw new Exception();
+            if (c.getResponseCode()==429)throw new Busy();
+            if (c.getResponseCode()!=200) throw new java.io.IOException();
             InputStream in = c.getInputStream();
             ByteArrayOutputStream buf = new ByteArrayOutputStream();
             byte[] part = new byte[2048];
@@ -72,6 +74,32 @@ final class Relay {
             }
         } catch (Exception ignored) {}
         return "";
+    }
+    /** Uma solicitação por convite. Falhas transitórias na coleta não reenviam o pedido. */
+    static String askRules(String key,String cmd) {
+        final String challenge=Link.fresh(16);
+        final String label="rules/"+challenge;
+        final long start=System.nanoTime();
+        boolean reachable=false;
+        try {
+            String box=address(key,label);
+            String packet=wrap(key,"rules",challenge+"\n"+cmd);
+            if(!"ok".equals(post(address(key,"rules"),packet)))return "!service";
+            while(System.nanoTime()-start<31000000000L){
+                Thread.sleep(1600L);
+                String result;
+                try {result=post(box,"");}
+                catch(Busy busy){return "!busy";}
+                catch(java.io.IOException unavailable){reachable=false;continue;}
+                reachable=true;
+                if(result.isEmpty())continue;
+                try {return open(key,label,result);}
+                catch(Exception mismatch){return "!response";}
+            }
+            return reachable?"!timeout":"!network";
+        } catch(Busy busy){return "!busy";}
+        catch(InterruptedException stop){Thread.currentThread().interrupt();return "!timeout";}
+        catch(Exception unavailable){return "!network";}
     }
     private String seen = "";
     String[] receive(String key,String channel) throws Exception {

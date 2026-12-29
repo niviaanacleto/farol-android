@@ -15,6 +15,14 @@ public final class Panel implements Runnable {
     private final MainActivity host;
     private final Vault pref;
     private final Updates updates;
+    private final InviteScanner scanner=new InviteScanner(this);
+
+    @JavascriptInterface public boolean scanInvite() {
+        return open() && applicant==null && pending==null && pref.getString("key","").isEmpty() && scanner.start();
+    }
+    @JavascriptInterface public boolean hasScan(){return active && scanner.has();}
+    @JavascriptInterface public String takeScan(){return open()?scanner.take():"";}
+    void dispose(){scanner.discard();}
     volatile boolean active, unlocked;
 
     Panel(MainActivity h) {
@@ -102,10 +110,15 @@ public final class Panel implements Runnable {
                 "\ninternet\n"+local+"\n"+state.substring(state.indexOf('\n')+1);
         } finally {Link.EDIT.unlock();}
     }
+    @JavascriptInterface public boolean receiveFailed(){return open() && Link.receiveFailed;}
     @JavascriptInterface public boolean invite(boolean online,boolean viewer) {
         if(!open() || !consent() || !connected() || (!online && Route.local(host,false)==null))return false;
         Link.EDIT.lock();
-        try {return open() && pref.devices.create(pref,online,viewer,android.os.SystemClock.elapsedRealtime());}
+        try {
+            boolean ok=open() && pref.devices.create(pref,online,viewer,android.os.SystemClock.elapsedRealtime());
+            if(ok)Link.receiveFailed=false;
+            return ok;
+        }
         finally {Link.EDIT.unlock();}
     }
     @JavascriptInterface public boolean decide(String code) {
@@ -152,8 +165,10 @@ public final class Panel implements Runnable {
             if(!request.equals("join")){result=Link.send(host,ip,key,request);return;}
             try {
                 String reply=Link.send(host,ip,key,joining.begin());
-                result=joining.finish(reply,android.os.SystemClock.elapsedRealtime())?"code\n"+joining.code+"\n"+joining.role:"";
-            } catch(Exception error){result="";}
+                if(reply.startsWith("!")){result=reply;return;}
+                if(reply.isEmpty()){result="!wifi";return;}
+                result=joining.finish(reply,android.os.SystemClock.elapsedRealtime())?"code\n"+joining.code+"\n"+joining.role:"!response";
+            } catch(Exception error){result="!response";}
         }
     }
     @JavascriptInterface public boolean request(String ip,String code,String command) {
@@ -162,7 +177,7 @@ public final class Panel implements Runnable {
         String secret;
         if(command.startsWith("join\n")){
             String name=command.substring(5).trim();
-            if(!name.matches("[A-Za-z0-9 _-]{1,24}") || !Devices.valid(code))return false;
+            if(!name.matches("[A-Za-z0-9 _-]{1,24}") || !Devices.invitation(code))return false;
             if(!pref.getString("key","").isEmpty())return false;
             next=new Devices.Applicant(ip,name,android.os.SystemClock.elapsedRealtime());
             applicant=null;
@@ -186,8 +201,9 @@ public final class Panel implements Runnable {
         String reply=job.result;
         if(reply==null)return "waiting";
         pending=null;
+        if(reply.startsWith("!"))return reply;
         if(job.joining!=null && !reply.isEmpty()){
-            if(android.os.SystemClock.elapsedRealtime()>=job.joining.deadline)return "";
+            if(android.os.SystemClock.elapsedRealtime()>=job.joining.deadline)return "!expired";
             if(job.request.equals("join"))applicant=job.joining;
             else {
                 if(job.joining!=applicant || !reply.startsWith(applicant.role+"\n"))return "";

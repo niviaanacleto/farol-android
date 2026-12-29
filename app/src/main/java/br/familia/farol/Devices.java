@@ -24,6 +24,15 @@ final class Devices {
     void cancel() {invite="";issued="";title="";pin="";until=0;misses=0;readOnly=true;}
     private void expire(long now) {if (now>=until || until-now>120000L) cancel();}
     static boolean valid(String key){return key!=null && key.matches("[A-Za-z0-9_-]{22}");}
+    static boolean invitation(String key){
+        return valid(key) && "AQgw".indexOf(key.charAt(21))>=0;
+    }
+    static String qr(String raw){
+        if(raw==null || raw.length()!=26 || !invitation(raw.substring(4)))return "invalid";
+        if(raw.startsWith("F4R:"))return "internet\n"+raw.substring(4);
+        if(raw.startsWith("F5W:"))return "wifi\n"+raw.substring(4);
+        return "invalid";
+    }
     static String key(Vault v,int slot) {return v.getString("device"+slot,"");}
     static int count(Vault v) {
         int n=0;
@@ -77,6 +86,7 @@ final class Devices {
             String reply=Base64.getUrlEncoder().withoutPadding().encodeToString(
                 rsa(Cipher.ENCRYPT_MODE,peer).doFinal(packet.getBytes(UTF_8)));
             issued=credential;pin=code;title=fields[1].trim();invite="";
+            until=now+120000L;
             return reply;
         } catch (Exception invalid) {return "";}
     }
@@ -112,7 +122,7 @@ final class Devices {
     static final class Applicant {
         final String address;
         private final String name;
-        final long deadline;
+        long deadline;
         private KeyPair keys;
         String credential="",code="",role="";
         Applicant(String a,String label,long now) {
@@ -129,7 +139,7 @@ final class Devices {
             keys=null;
             String[] msg=new String(clear,UTF_8).split("\n");
             if (msg.length!=3 || !valid(msg[0]) || !msg[1].matches("[0-9]{6}") || !msg[2].matches("view|edit"))return false;
-            credential=msg[0];code=msg[1];role=msg[2];
+            credential=msg[0];code=msg[1];role=msg[2];deadline=now+120000L;
             return true;
         }
     }
