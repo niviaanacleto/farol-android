@@ -42,6 +42,14 @@ def find(label, nodes=None):
             if label in text:return point
     print("Geometria dos controles",[(typ,pt) for _,pt,_,typ in nodes])
     raise RuntimeError("Controle não encontrado: "+label)
+def action_button(label):
+    # O tutorial usa o nome dos botões. Um toque no texto não aciona o botão.
+    for attempt in range(4):
+        matches=[pt for t,pt,_,typ in screen() if typ=="Button" and t.strip()==label]
+        if len(matches)==1:return matches[0]
+        if len(matches)>1:raise RuntimeError("Ação ambígua: "+label)
+        shell("input","swipe",540,2350,540,1150,520)
+    raise RuntimeError("Botão não encontrado: "+label)
 def touch(point):
     shell("input","tap",*point)
     time.sleep(0.6)
@@ -105,16 +113,28 @@ report("A central de privacidade abriu após a migração e não mostrou nenhum 
 # Mesmo que a consulta externa esteja indisponível, executar as verificações do SOS.
 # A execução continua exigindo uma resposta bem-sucedida antes de ser aprovada.
 def updates():
-    for attempt in range(8):
+    # A nova seção Família é maior. O Android só expõe controles na área visível.
+    try:
+        return check_updates()
+    finally:
+        shell("input","swipe",540,700,540,3050,320)
+        time.sleep(1)
+def check_updates():
+    scrolled=False
+    for attempt in range(10):
         panel=screen()
+        if not scrolled and not any("Verificar agora" in t or "Consultando o GitHub" in t for t,_,_,_ in panel):
+            shell("input","swipe",540,2610,540,1270,530)
+            scrolled=True
+            continue
         if any("Nenhuma versão mais recente" in text or "Nova versão disponível" in text for text,_,_,_ in panel):
             find("Verificar agora",panel)
             report("O Farol consultou o GitHub no painel Família e exibiu a opção de verificação manual.")
             return True
-        if any("Não foi possível verificar" in text for text,_,_,_ in panel):
+        if any("Não foi possível verificar" in text or "Verificação pendente" in text for text,_,_,_ in panel):
             if attempt>=2:return False
             time.sleep(11)
-            touch(find("Verificar agora",panel))
+            touch(action_button("Verificar agora"))
     return False
 updated=updates()
 if not updated:report("Consulta externa ainda sem resposta. Nova tentativa após os testes de SOS.")
@@ -133,7 +153,7 @@ try:
     touch(fields[0])
     # Prefixo alfanumérico para evitar que um hífen inicial se torne uma opção do shell.
     shell("input","text","F4R:"+secret)
-    touch(find("Solicitar acesso"))
+    touch(action_button("Solicitar acesso"))
     proof=None
     for i in range(16):
         nodes=screen()
@@ -144,10 +164,13 @@ try:
     if not proof:raise RuntimeError("A solicitação não gerou os seis números.")
     peer.stdin.write(proof+"\n");peer.stdin.flush()
     if peer.stdout.readline().strip()!="approved":raise RuntimeError("A aprovação não foi confirmada")
-    touch(find("Concluir vínculo"))
+    print("O convite gerou os seis números e o outro aparelho aprovou o pedido.",flush=True)
+    touch(action_button("Concluir vínculo"))
     for i in range(16):
         nodes=screen()
         if any("Celular vinculado" in t for t,_,_,_ in nodes):break
+        for msg in ("O celular da criança ainda não confirmou","O pedido não recebeu","Não conseguimos acessar","Não foi possível validar","Muitos pedidos","Sem resposta no Wi-Fi"):
+            if any(msg in t for t,_,_,_ in nodes):raise RuntimeError(msg+" no teste de confirmação")
     else:raise RuntimeError("Vínculo não confirmado pelo emulador")
     find("apenas consultar",nodes)
     if peer.wait(timeout=20)!=0:raise RuntimeError("Falha nas verificações da autorização")
