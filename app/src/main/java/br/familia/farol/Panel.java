@@ -14,16 +14,33 @@ import javax.crypto.spec.PBEKeySpec;
 public final class Panel implements Runnable {
     private final MainActivity host;
     private final SharedPreferences pref;
+    private final Updates updates;
     volatile boolean active, unlocked;
 
     Panel(MainActivity h) {
         host = h;
+        updates = new Updates(h);
         pref = h.getSharedPreferences("rules", 0);
         // Uma atualização nunca inscreve uma chave antiga na internet.
         if (pref.getBoolean("vpn",false)) pref.edit().putBoolean("vpn",false).putString("rx","").commit();
         if (Route.overlay(pref.getString("ip",""))) pref.edit().putString("ip","").putString("key","").commit();
     }
     private boolean open() { return unlocked && active; }
+    @JavascriptInterface public String updateStatus() { return open() ? updates.status() : ""; }
+    @JavascriptInterface public boolean checkUpdates(boolean manual) { return open() && updates.check(manual); }
+    @JavascriptInterface public void automaticUpdates(boolean enabled) {
+        if (open()) updates.auto(enabled);
+    }
+    @JavascriptInterface public void showRelease() {
+        if (open()) host.runOnUiThread(new Release(this));
+    }
+    private static final class Release implements Runnable {
+        final Panel panel;
+        Release(Panel p) { panel=p; }
+        @Override public void run() {
+            if (panel.active && panel.unlocked) panel.updates.open(panel.host);
+        }
+    }
     @JavascriptInterface public boolean created() { return pref.contains("hash"); }
     @JavascriptInterface public boolean connected() { return FarolService.connected; }
     @JavascriptInterface public boolean consent() { return pref.getBoolean("consent", false); }
