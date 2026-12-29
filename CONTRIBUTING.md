@@ -9,7 +9,7 @@ Teste com contas fictícias e aparelhos de adultos. Não inclua imagens de crian
 3. **Títulos.** Cadastre um nome adequado e conhecido em uma única plataforma. Confira a página do conteúdo, as recomendações e a reprodução. Remova o nome e repita. Compare com outra plataforma.
 4. **Conversas.** Verifique a abertura dos aplicativos de teste e do discador normal. Não faça chamadas a serviços de emergência durante testes.
 5. **Pausa.** Defina um intervalo curto. Verifique o início, o fim, a passagem pela meia-noite e a opção Liberar.
-6. **Internet.** Com duas instalações 0.2 e a VPN ativa, deixe um aparelho em Wi-Fi e outro em dados móveis. Altere o limite pelo painel vinculado. Confira a confirmação e o valor no aparelho de destino.
+6. **Internet.** Com duas instalações 0.4 e o modo Internet selecionado, sem VPN, deixe um aparelho em Wi-Fi e outro em dados móveis. Altere o limite pelo painel vinculado. Confira a confirmação e o valor no aparelho de destino.
 7. **Conflitos e revogação.** Edite localmente e tente salvar uma alteração remota sem recarregar. Confira o aviso de regras desatualizadas. Revogue o código na origem e confirme que o painel antigo deixa de se conectar.
 8. **Sem rede.** Verifique a permanência das regras já recebidas. Anote o que acontece depois de reconectar, reiniciar ou deixar o aparelho em repouso.
 

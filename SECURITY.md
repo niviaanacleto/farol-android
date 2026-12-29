@@ -10,17 +10,23 @@ Esta é uma versão experimental para avaliação técnica, sem auditoria indepe
 
 ## Sessão SOS
 
-O compartilhamento é opcional, exige início local, PIN, acesso à localização precisa durante o uso e notificações habilitadas. A sessão usa serviço em primeiro plano e um segredo temporário separado para a porta TCP 41918. Não exponha essa porta. Qualquer pessoa que tenha o segredo e acesso à rede pode consultar a sessão e solicitar uma resposta. Para invalidá-lo, encerre no celular de origem. Não publique códigos, IPs, fotos ou posições em relatos.
+O compartilhamento é opcional, exige início local, PIN, acesso à localização precisa durante o uso e notificações habilitadas. A sessão usa serviço em primeiro plano e um segredo temporário separado para a sessão de localização. Qualquer pessoa que tenha o segredo e acesso à internet ou à rede local correspondente pode consultar a sessão e solicitar uma resposta. Para invalidá-lo, encerre no celular de origem. Não publique códigos, IPs, fotos ou posições em relatos.
 
-A localização mais recente, centro, precisão, carga da bateria e indicadores da sessão ficam em memória. Não há histórico de trajetos. O sistema pode reter notificações. O app de mapas recebe coordenadas apenas por escolha local. Câmera, galeria e eventuais backups do dispositivo têm políticas próprias. O Farol não solicita acesso à câmera ou microfone, não envia mídia e não aceita comandos remotos para abrir a câmera. Qualquer pessoa com o aparelho desbloqueado pode encerrar o compartilhamento ou acionar e responder ao SOS. Não há garantia de identidade de quem respondeu.
+Os locais escolhidos manualmente ficam no armazenamento privado do aparelho de origem até serem apagados. A localização mais recente, centro, precisão, carga da bateria e indicadores da sessão ficam em memória. Não há histórico de trajetos. O sistema pode reter notificações. O app de mapas recebe coordenadas apenas por escolha local. Câmera, galeria e eventuais backups do dispositivo têm políticas próprias. O Farol não solicita acesso à câmera ou microfone, não envia mídia e não aceita comandos remotos para abrir a câmera. Qualquer pessoa com o aparelho desbloqueado pode encerrar o compartilhamento ou acionar e responder ao SOS. Não há garantia de identidade de quem respondeu.
 
 ## Vínculo das regras
 
 A geração de um código é opcional. As regras, a faixa etária, os títulos digitados, os horários e o estado da configuração são dados privados da família. O aparelho armazena as configurações, o verificador do PIN e os dados de vínculo no armazenamento privado do app. O segredo do vínculo permanece no aparelho até a revogação ou limpeza. O PIN não é transmitido.
 
-O modo Internet usa a rede privada do Tailscale. O Farol verifica uma VPN ativa e uma faixa IPv4 compatível. Isso não autentica o fornecedor da VPN por si só. As regras são protegidas adicionalmente com AES-GCM e um segredo aleatório compartilhado. O Tailscale tem seus próprios termos e política de privacidade. Não use redes compartilhadas com desconhecidos, não encaminhe a porta TCP 41917 na internet e não publique o endereço ou o código.
+### Conexão pela internet
 
-Quem possuir o código e acesso à rede poderá ler e alterar as regras. Em caso de perda, use **Revogar vínculo** no aparelho supervisionado. Remover os dados do aparelho do responsável não invalida a autorização no outro dispositivo. A pausa e o PIN não impedem a desinstalação nem a desativação do serviço.
+No modo Internet, apenas o código secreto compartilhado nos dois aparelhos permite decifrar o conteúdo. Os celulares usam HTTPS, AES-GCM, identificadores derivados por HMAC e desafios de resposta. O QR contém o segredo. Um leitor de QR, a área de transferência ou uma foto podem expô-lo. O Farol não contém leitor de câmera próprio nesta prévia. Prefira digitar o código se não tiver um leitor local confiável.
+
+O Worker na Cloudflare processa endereços de rede, horários, volume e identificadores opacos. O D1 recebe texto cifrado com validade para leitura de 40 segundos. Cada retirada consome a mensagem. A limpeza remove registros vencidos nas próximas gravações ou quando houver disparo agendado. Metadados e cópias de recuperação da infraestrutura podem durar mais. O serviço depende de cota compartilhada e pode sofrer indisponibilidade. Não há garantia de entrega, exclusividade do leitor ou disponibilidade contínua.
+
+No Wi-Fi local as mensagens usam conexão direta. Não exponha as portas 41917 e 41918 na internet.
+
+Quem possuir o código e acesso à internet ou à rede local correspondente poderá ler e alterar as regras. Em caso de perda, use **Revogar vínculo** no aparelho supervisionado. Remover os dados do aparelho do responsável não invalida a autorização no outro dispositivo. A pausa e o PIN não impedem a desinstalação nem a desativação do serviço.
 
 ## Comunicação de falhas
 
