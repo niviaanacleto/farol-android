@@ -2,8 +2,7 @@ name: Verificar APK no Android
 on:
   workflow_dispatch:
   push:
-    branches: [previa-0.4]
-    paths: ['.github/workflows/verificar-android.yml']
+    branches: [teste-apk-0.4.2]
 
 permissions:
   contents: read
@@ -13,8 +12,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     env:
-      APK: Farol-0.4.0-alpha.1.apk
-      DIGEST: 80ee6ad861bf937082f26716d64e5d8a6c7fb03caf36fec53b7dbdcb97c5f625
+      APK: Farol-0.4.0-alpha.2.apk
+      DIGEST: 55a261420ae4e67d911e0f85e126b6d1fdecd399c24414019049b8ada477078f
       SYSTEM_IMAGE: "system-images;android-30;google_apis;x86_64"
     steps:
       - name: Verificar o código da revisão
@@ -37,7 +36,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          gh release download v0.4.0-alpha.1 -R "$GITHUB_REPOSITORY" --pattern "$APK"
+          if [ ! -f "$APK" ]; then
+            gh release download v0.4.0-alpha.2 -R "$GITHUB_REPOSITORY" --pattern "$APK"
+          fi
           echo "$DIGEST  $APK" | sha256sum -c -
           unzip -p "$APK" assets/index.html | cmp - app/src/main/assets/index.html
       - name: Conferir assinatura e manifesto com o SDK oficial
