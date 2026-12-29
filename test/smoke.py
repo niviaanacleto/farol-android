@@ -2,7 +2,12 @@
 import os, re, secrets, subprocess, time, xml.etree.ElementTree as XML
 
 def adb(*args):
-    return subprocess.check_output(["adb", *map(str, args)], timeout=75).decode("utf8","replace")
+    try:
+        return subprocess.check_output(["adb", *map(str, args)], timeout=75).decode("utf8","replace")
+    except subprocess.SubprocessError:
+        if args[:3]==("shell","input","text"):
+            raise RuntimeError("Falha ao digitar o PIN de teste") from None
+        raise
 def shell(*args):
     return adb("shell",*args)
 if shell("getprop","ro.kernel.qemu").strip() != "1":
@@ -70,35 +75,21 @@ if "Success" not in adb("install","-r",os.environ["APK"]):
     raise RuntimeError("A atualização sobre a alpha.2 falhou")
 shell("am","start","-W","-n",package+"/.MainActivity")
 time.sleep(4)
-locked=screen()
-enter=find("Entrar",locked)
-field=next((pt for _,pt,secret,_ in locked if secret),None)
-if not field:
-    label=find("PIN",[(t,p,s,k) for t,p,s,k in locked if t.strip()=="PIN"])
-    field=(enter[0],label[1]+70)
-def labels(rows):
-    known=("Use seis números.","PIN incorreto.","Não foi possível validar o PIN neste aparelho.",
-           "Volte ao app e tente novamente.","Aguarde um minuto antes de tentar novamente.",
-           "Entrar","Salvar PIN","Fechar painel","Início","Família","Farol SOS","Digite seu PIN")
-    print("Controles visíveis",[(k,pt) for t,pt,_,_ in rows for k in known if t==k],flush=True)
-labels(locked)
-touch(field)
+# O botão e o campo precisam estar na mesma captura, depois da carga da WebView.
+for attempt in range(10):
+    locked=screen()
+    enter=next((pt for t,pt,_,k in locked if "Entrar" in t and k=="Button"),None)
+    fields=[pt for _,pt,secret,k in locked if k=="EditText" and secret]
+    if enter and len(fields)==1:break
+else:
+    raise RuntimeError("Tela de desbloqueio incompleta após a atualização")
+touch(fields[0])
 time.sleep(1)
 shell("input","text",pin)
 time.sleep(1)
-typing=screen()
-labels(typing)
-tree=XML.fromstring(adb("exec-out","cat","/sdcard/farol.xml").strip())
-print("Campo com seis caracteres",any(len(x.get("text",""))==6 for x in tree.iter("node") if x.get("class","").endswith("EditText")),flush=True)
-shell("input","keyevent","66")
+touch(find("Entrar"))
 time.sleep(3)
 home=screen()
-labels(home)
-if any(t=="Entrar" for t,_,_,_ in home) and not any(t in ("PIN incorreto.","Use seis números.") for t,_,_,_ in home):
-    touch(find("Entrar",home))
-    time.sleep(3)
-    home=screen()
-    labels(home)
 family=next((pt for text,pt,_,_ in home if text.strip()=="Família"),None)
 if not family:family=find("Família",home)
 touch(family)
