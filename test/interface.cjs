@@ -69,9 +69,9 @@ console.log("QR, duração e consentimento verificados.");
 
 // Painel com a ponte nativa simulada, sem abrir navegador nem usar a rede.
 const queries=[];
-let status=['0.5.0-alpha.1','new','0.5.0-alpha.10','1730000000000','true'];
+let status=['0.5.0-alpha.2','new','0.5.0-alpha.10','1730000000000','true'];
 const local={...fake,window:{...fake.window,FarolSafety:{view:()=>'idle'},FarolAndroid:{
-  available:()=>true,canUnlock:()=>false,created:()=>true,
+  available:()=>true,hasScan:()=>false,consent:()=>true,receiveFailed:()=>false,canUnlock:()=>false,created:()=>true,
   privacy:()=>['1','true','false','false','101'].join('\n'),
   pairing:()=>['internet','','','','internet','','','0','','view','abcdefghijklmn|Celular 2|view','',''].join('\n'),read:()=>evaluate('mock'),connected:()=>false,
   checkUpdates:manual=>{queries.push(manual);return true},
@@ -88,7 +88,7 @@ assert.deepStrictEqual(queries,[false]);
 assert(el('newVersion').innerHTML.includes('0.5.0-alpha.10'));
 run('show(4)');
 const has=txt=>el('updates').innerHTML.includes(txt);
-assert(has('Versão instalada · 0.5.0-alpha.1')&&has('Nova versão disponível')&&has('B.showRelease()')&&has('Última consulta'));
+assert(has('Versão instalada · 0.5.0-alpha.2')&&has('Nova versão disponível')&&has('B.showRelease()')&&has('Última consulta'));
 run('toggleUpdates()');
 assert(has('aria-checked="false"'));
 status[1]='busy';
@@ -111,12 +111,62 @@ console.log('Atualizações no painel, aviso, PIN, modo remoto e falha de rede p
 run('start(4)')
 const shows=s=>el('main').innerHTML.includes(s)
 assert(shows('Dados locais migrados')&&shows('Privacidade e segurança'))
+assert(shows('Gerar convite')&&shows('Ler QR ou digitar código')&&shows('Como conectar os dois celulares'))
+run('show(8)')
+assert(shows('Ative a proteção')||shows('ative a proteção'))
+run('B.connected=()=>true;show(8)')
+assert(shows('onclick="invite()"')&&shows('Somente consultar')&&shows('editar regras'))
+run('show(7)')
+assert(shows('Ler QR Code')&&shows('Solicitar acesso'))
+run("B.hasScan=()=>true;B.takeScan=()=>'internet\\nABCDEFGHIJKLMNOPQRSTUA';scanReady()")
+assert(shows('QR lido')&&shows('ABCDEFGHIJKLMNOPQRSTUA'))
+run("B.takeScan=()=>'invalid';scanReady()")
+assert(shows('não é um convite')&&!shows('ABCDEFGHIJKLMNOPQRSTUA'))
+el('alias').value='Responsavel 1';el('secret').value='erro';run("B.hasScan=()=>false;B.request=()=>false;joinDevice()")
+assert(el('joinProblem').textContent.includes('Convite inválido'))
+assert(run("reason('!timeout','join')").includes('outro')||run("reason('!timeout','join')").includes('modo'))
+assert(run("reason('!network','join')").includes('internet'))
+assert(run("reason('!response','join')").includes('hora'))
+assert(run("reason('!timeout','confirm')").includes('Aprovar aparelho'))
+assert(run("receiver(['internet','ABCDEFGHIJKLMNOPQRSTUA','','','internet','','','110','','view'],true)").includes('qrR'))
+console.log('Guia por aparelho, leitor de convites, validações e mensagens passaram.')
 run('show(10)')
 assert(shows('Revogar acesso')&&shows('Celular 2')&&shows('Somente leitura')&&shows('Apagar lugares salvos'))
 assert(!shows('Ativar biometria'))
 run('show(7)')
 assert(shows('Solicitar acesso'))
 assert(run("receiver(['internet','','','','internet','','','90','Celular 1','edit'],true)").includes('Aprovar aparelho'))
+// Simula somente a ponte WebView. A prova de rede fica no teste do emulador.
+let timer,requestLog=[],answer='waiting'
+local.setInterval=(fn,delay)=>{if(delay===160)timer=fn;return 1234}
+local.window.FarolAndroid.request=(host,token,cmd)=>{requestLog.push([host,token,cmd]);return true}
+local.window.FarolAndroid.answer=()=>answer
+el('alias').value='Responsável 1'
+el('secret').value='F4R:ABCDEFGHIJKLMNOPQRSTUA'
+run('joinDevice()')
+assert.deepStrictEqual(requestLog[0],['internet','ABCDEFGHIJKLMNOPQRSTUA','join\nResponsavel 1'])
+timer()
+assert(!el('sending').hidden)
+answer='!timeout'
+timer()
+assert(el('sending').hidden&&el('joinProblem').textContent.includes('mesmo modo'))
+run('joinDevice()')
+answer='code\n384621\nview'
+timer()
+assert(shows('384621')&&shows('Concluir vínculo')&&shows('Somente leitura'))
+run('pair(false)')
+assert.deepStrictEqual(requestLog.at(-1),['internet','','confirm'])
+answer='!timeout';timer()
+assert(shows('Concluir vínculo')&&el('joinProblem').textContent.includes('Aprovar aparelho'))
+run('pair(false)')
+answer='view\ninitial\n'+evaluate('mock')
+timer()
+assert(shows('Celular vinculado')&&shows('apenas consultar')&&!shows('384621'))
+run("start(4);show(7);B.hasScan=()=>true;B.takeScan=()=>'wifi\\nABCDEFGHIJKLMNOPQRSTUA';scanReady()")
+assert(shows('Endereço mostrado no outro celular')&&shows('QR lido'))
+run("B.hasScan=()=>false;start(4);show(7)")
+assert(!shows('ABCDEFGHIJKLMNOPQRSTUA'))
+console.log('Solicitação, espera, nova tentativa, confirmação e limpeza do convite passaram.')
 run('remote=true;viewer=true;persist(serial())')
 assert.strictEqual(el('toast').textContent,'Somente leitura.')
 run('B.available=()=>false;gate()')

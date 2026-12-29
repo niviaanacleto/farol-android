@@ -72,7 +72,7 @@ time.sleep(2)
 find("Farol SOS")
 shell("am","force-stop",package)
 if "Success" not in adb("install","-r",os.environ["APK"]):
-    raise RuntimeError("A atualização sobre a 0.4.0-alpha.3 falhou")
+    raise RuntimeError("A atualização sobre a 0.5.0-alpha.1 falhou")
 shell("am","start","-W","-n",package+"/.MainActivity")
 time.sleep(4)
 # O botão e o campo precisam estar na mesma captura, depois da carga da WebView.
@@ -93,9 +93,9 @@ home=screen()
 family=next((pt for text,pt,_,_ in home if text.strip()=="Família"),None)
 if not family:family=find("Família",home)
 touch(family)
-find("0.5.0-alpha.1")
-report("A atualização da 0.4.0-alpha.3 para a 0.5.0-alpha.1 preservou o PIN. O painel abriu e mostrou a versão instalada.")
-find("Dados locais migrados")
+find("0.5.0-alpha.2")
+report("A atualização da 0.5.0-alpha.1 para a 0.5.0-alpha.2 preservou o PIN. O painel abriu e mostrou a versão instalada.")
+find("Gerar convite")
 touch(find("Privacidade e segurança"))
 find("Dados protegidos neste celular")
 find("Nenhum responsável vinculado")
@@ -118,6 +118,44 @@ def updates():
     return False
 updated=updates()
 if not updated:report("Consulta externa ainda sem resposta. Nova tentativa após os testes de SOS.")
+# Vínculo de ponta a ponta em HTTPS. O par sintético usa os mesmos métodos do Farol.
+# Códigos efêmeros passam por pipe e nunca são exibidos no resumo ou no log.
+touch(find("Ler QR ou digitar código"))
+find("Ler QR Code")
+find("Solicitar acesso")
+jar=os.path.join(os.environ["ANDROID_HOME"],"platforms","android-35","android.jar")
+peer=subprocess.Popen(["java","-cp","classes:"+jar,"br.familia.farol.PairPeer","--pipe"],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+try:
+    secret=peer.stdout.readline().strip()
+    if not re.fullmatch("[a-zA-Z0-9_-]{22}",secret):raise RuntimeError("Sem convite de teste")
+    fields=sorted((pt for _,pt,_,typ in screen() if typ=="EditText"),key=lambda pt:pt[1])
+    if len(fields)<2:raise RuntimeError("Campos do convite ausentes")
+    touch(fields[0])
+    # Prefixo alfanumérico para evitar que um hífen inicial se torne uma opção do shell.
+    shell("input","text","F4R:"+secret)
+    touch(find("Solicitar acesso"))
+    proof=None
+    for i in range(16):
+        nodes=screen()
+        proof=next((t.strip() for t,_,_,_ in nodes if re.fullmatch("[1-9][0-9]{5}",t.strip())),None)
+        if proof:break
+        for msg in ("Convite inválido","O pedido não recebeu","Não conseguimos acessar","Não foi possível validar","Muitos pedidos","Sem resposta no Wi-Fi"):
+            if any(msg in t for t,_,_,_ in nodes):raise RuntimeError(msg+" no teste de solicitação")
+    if not proof:raise RuntimeError("A solicitação não gerou os seis números.")
+    peer.stdin.write(proof+"\n");peer.stdin.flush()
+    if peer.stdout.readline().strip()!="approved":raise RuntimeError("A aprovação não foi confirmada")
+    touch(find("Concluir vínculo"))
+    for i in range(16):
+        nodes=screen()
+        if any("Celular vinculado" in t for t,_,_,_ in nodes):break
+    else:raise RuntimeError("Vínculo não confirmado pelo emulador")
+    find("apenas consultar",nodes)
+    if peer.wait(timeout=20)!=0:raise RuntimeError("Falha nas verificações da autorização")
+    report("Vínculo pela internet confirmado no emulador com par simulado. Convite digitado, seis números, aprovação, consulta, recusa de escrita e revogação passaram.")
+    touch(find("Voltar ao meu aparelho"))
+finally:
+    if peer.poll() is None:peer.kill()
+    peer.wait()
 touch(find("Farol SOS"))
 nodes=screen()
 check=next((pt for _,pt,_,typ in nodes if typ=="CheckBox"),None)
