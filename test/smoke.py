@@ -95,22 +95,29 @@ if not family:family=find("Família",home)
 touch(family)
 find("0.5.0-alpha.1")
 report("A atualização da 0.4.0-alpha.3 para a 0.5.0-alpha.1 preservou o PIN. O painel abriu e mostrou a versão instalada.")
-for attempt in range(10):
-    panel=screen()
-    if any("Nenhuma versão mais recente" in text or "Nova versão disponível" in text for text,_,_,_ in panel):break
-    if any("Não foi possível verificar" in text for text,_,_,_ in panel):
-        if attempt>=5:raise RuntimeError("Não foi possível consultar o GitHub no emulador")
-        time.sleep(11)
-        touch(find("Verificar agora",panel))
-else:raise RuntimeError("A consulta do Farol não terminou no emulador")
-find("Verificar agora",panel)
-report("A consulta automática ao GitHub terminou no painel Família e a opção de verificação manual apareceu.")
 find("Dados locais migrados")
 touch(find("Privacidade e segurança"))
 find("Dados protegidos neste celular")
 find("Nenhum responsável vinculado")
 touch(find("Voltar à família"))
 report("A central de privacidade abriu após a migração e não mostrou nenhum vínculo ativo.")
+
+# Mesmo que a consulta externa esteja indisponível, executar as verificações do SOS.
+# A execução continua exigindo uma resposta bem-sucedida antes de ser aprovada.
+def updates():
+    for attempt in range(8):
+        panel=screen()
+        if any("Nenhuma versão mais recente" in text or "Nova versão disponível" in text for text,_,_,_ in panel):
+            find("Verificar agora",panel)
+            report("O Farol consultou o GitHub no painel Família e exibiu a opção de verificação manual.")
+            return True
+        if any("Não foi possível verificar" in text for text,_,_,_ in panel):
+            if attempt>=2:return False
+            time.sleep(11)
+            touch(find("Verificar agora",panel))
+    return False
+updated=updates()
+if not updated:report("Consulta externa ainda sem resposta. Nova tentativa após os testes de SOS.")
 touch(find("Farol SOS"))
 nodes=screen()
 check=next((pt for _,pt,_,typ in nodes if typ=="CheckBox"),None)
@@ -150,5 +157,10 @@ time.sleep(2)
 if "isForeground=true" in shell("dumpsys","activity","services",package):
     raise RuntimeError("Falha ao encerrar")
 report("Sessão encerrada no aparelho. O serviço parou.")
+if not tested_wire:raise RuntimeError("O teste do canal SOS não foi executado")
+if not updated:
+    family=next((pt for text,pt,_,_ in screen() if text.strip()=="Família"),None)
+    touch(family or find("Família"))
+    if not updates():raise RuntimeError("Não foi possível consultar o GitHub no emulador")
 shell("am","force-stop",package)
 
