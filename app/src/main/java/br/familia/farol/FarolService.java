@@ -1,7 +1,7 @@
 package br.familia.farol;
 
 import android.accessibilityservice.AccessibilityService;
-import android.content.SharedPreferences;
+
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -11,7 +11,7 @@ public final class FarolService extends AccessibilityService implements Runnable
     private final android.os.Handler timer = new android.os.Handler();
     private Link link;
     private int prevGroup = -1, prevAge = -1;
-    private boolean resting(SharedPreferences pref) {
+    private boolean resting(Vault pref) {
         String h = pref.getString("hours", "-");
         if ("-".equals(h)) return false;
         java.util.Calendar now = java.util.Calendar.getInstance();
@@ -20,7 +20,7 @@ public final class FarolService extends AccessibilityService implements Runnable
     @Override public void run() {
         if (!connected) return;
         timer.postDelayed(this, 15000L);
-        SharedPreferences pref = getSharedPreferences("rules", 0);
+        Vault pref = Vault.at(this);
         if (!pref.getBoolean("consent",false) || !resting(pref)) return;
         AccessibilityNodeInfo n = getRootInActiveWindow();
         if (n == null) return;
@@ -42,7 +42,7 @@ public final class FarolService extends AccessibilityService implements Runnable
         timer.removeCallbacks(this);
         timer.postDelayed(this, 15000L);
         if (link != null) link.stop();
-        link = new Link(this, getSharedPreferences("rules",0));
+        link = new Link(this, Vault.at(this));
         new Thread(link).start();
     }
     @Override public void onDestroy() { connected = false; timer.removeCallbacks(this); if (link != null) link.stop(); super.onDestroy(); }
@@ -54,7 +54,7 @@ public final class FarolService extends AccessibilityService implements Runnable
         String pkg = name.toString();
         int group = Policy.group(pkg);
         if (group < 0) return;
-        SharedPreferences pref = getSharedPreferences("rules", 0);
+        Vault pref = Vault.at(this);
         if (!pref.getBoolean("consent", false)) return;
         String modes = pref.getString("m", Policy.DEFAULTS);
         String words = pref.getString("w", "");

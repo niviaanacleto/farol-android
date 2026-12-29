@@ -71,7 +71,7 @@ public final class SafetyService extends Service implements SensorEventListener,
             int duration = i.getIntExtra("minutes",60);
             logic = new SafetyLogic(start,duration);
             wire = new SafetyWire(this,ip,key,online,duration==0 ? 0 : start+logic.left(start));
-            if (child) places=new Places(getSharedPreferences("places",0));
+            if (child) places=new Places(Vault.at(this));
             if (child) observe();
             run();
             if (current == this) new Thread(wire).start();

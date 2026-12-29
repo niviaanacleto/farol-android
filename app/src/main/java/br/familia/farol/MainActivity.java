@@ -8,6 +8,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public final class MainActivity extends Activity {
+    void refreshAuth(String js){web.evaluateJavascript(js,null);}
     private Panel panel;
     private WebView web;
     @Override protected void onCreate(Bundle state) {

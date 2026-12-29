@@ -1,6 +1,6 @@
 package br.familia.farol;
 
-import android.content.SharedPreferences;
+
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.net.InetAddress;
@@ -18,11 +18,11 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 /** Wi-Fi local ou comunicação autenticada por HTTPS. Não há troca automática de modo. */
 final class Link implements Runnable {
 
-    private static final java.util.concurrent.locks.ReentrantLock EDIT = new java.util.concurrent.locks.ReentrantLock();
-    private final SharedPreferences p;
+    static final java.util.concurrent.locks.ReentrantLock EDIT = new java.util.concurrent.locks.ReentrantLock();
+    private final Vault p;
     private volatile boolean running = true;
     private final Context host;
-    Link(Context context, SharedPreferences pref) { host=context; p = pref; }
+    Link(Context context, Vault pref) { host=context; p = pref; }
     void stop() { running = false; }
     static String fresh(int bytes) {
         byte[] b = new byte[bytes];
@@ -40,69 +40,87 @@ final class Link implements Runnable {
         if (!seal) return new String(c.doFinal(d.decode(data.substring(16))), UTF_8);
         return iv + Base64.getUrlEncoder().withoutPadding().encodeToString(c.doFinal(data.getBytes(UTF_8)));
     }
-    static String rules(SharedPreferences pref) {
+    static String rules(Vault pref) {
         return pref.getString("m", Policy.DEFAULTS) + "\n" + pref.getString("hours","-") +
             "\n" + pref.getInt("age",Policy.DEFAULT_AGE) + "\n" + pref.getString("w", "");
     }
-    static boolean save(SharedPreferences pref, String text) {
+    static boolean save(Vault pref, String text) {return save(pref,text,"local");}
+    private static boolean save(Vault pref,String text,String source) {
         EDIT.lock();
         try {
             String[] a = text.split("\n", 4);
             if (a.length != 4 || !Policy.valid(a[0]) || !Policy.validTime(a[1]) 
                     || !a[2].matches("[1-9]|1[0-8]") || a[3].length() > 3000)
                 return false;
-            return pref.edit().putString("rev",fresh(12)).putString("m",a[0]).putString("hours",a[1]).putInt("age",Integer.parseInt(a[2])).putString("w",a[3]).commit();
+            return pref.edit().putString("origin",source).putLong("changed",System.currentTimeMillis())
+                .putString("rev",fresh(12)).putString("m",a[0]).putString("hours",a[1]).putInt("age",Integer.parseInt(a[2])).putString("w",a[3]).commit();
         } finally { EDIT.unlock(); }
     }
-    static boolean reset(SharedPreferences p,boolean start,boolean online) {
+    static String keyAt(Vault p,int index) {
         EDIT.lock();
-        try {
-            return p.edit().putBoolean("online",start && online).putBoolean("vpn",false)
-                .putString("rx",start ? fresh(16) : "").commit();
-        } finally { EDIT.unlock(); }
+        try {return p.devices.channel(p,index,android.os.SystemClock.elapsedRealtime());}
+        finally {EDIT.unlock();}
     }
     private final Relay relay = new Relay();
     private boolean online() { return p.getBoolean("online",false); }
-    private boolean on() { return running && !p.getBoolean("vpn",false) && p.getBoolean("consent",false) && !p.getString("rx","").isEmpty(); }
+    private boolean on() {
+        return running && p.getBoolean("consent",false) &&
+            (Devices.count(p)>0 || !keyAt(p,3).isEmpty());
+    }
+    private static String decode(String msg,String k,String nonce) {
+        try {return crypt(msg,k,"Farol-1-request/"+nonce,false);} catch (Exception invalid) {return "";}
+    }
     private void handle(Socket s) throws Exception {
-        if (online()) return;
-        if (!on() || !Route.accept(s.getInetAddress(),false) || !s.getLocalAddress().equals(endpoint())) return;
+        if (online() || !on() || !Route.accept(s.getInetAddress(),false) || !s.getLocalAddress().equals(endpoint())) return;
         s.setSoTimeout(5000);
-        String key=p.getString("rx",""), nonce=fresh(20);
+        String nonce=fresh(20);
         DataOutputStream out=new DataOutputStream(s.getOutputStream());
         out.writeUTF(nonce);
         String msg=new DataInputStream(s.getInputStream()).readUTF();
         if (msg.length()>18000) return;
-        String req=crypt(msg,key,"Farol-1-request/"+nonce,false);
-        if (!on() || !key.equals(p.getString("rx","")) || !s.getLocalAddress().equals(endpoint())) return;
-        String result = respond(p,key,req,false);
-        if (!result.isEmpty() && on() && !online()) out.writeUTF(crypt(result,key,"Farol-1-reply/"+nonce+"/"+msg,true));
+        for (int i=0;i<4;i++) {
+            String k=keyAt(p,i);
+            if (k.isEmpty())continue;
+            String req=decode(msg,k,nonce);
+            if (req.isEmpty())continue;
+            if(!on() || !s.getLocalAddress().equals(endpoint()))return;
+            String reply=respond(p,k,req,false);
+            if (!reply.isEmpty() && running && !online() && (i==3 || k.equals(keyAt(p,i))))
+                out.writeUTF(crypt(reply,k,"Farol-1-reply/"+nonce+"/"+msg,true));
+            return;
+        }
     }
-    static String respond(SharedPreferences p,String key,String req,boolean network) {
+    static String respond(Vault p,String key,String req,boolean network) {
         EDIT.lock();
         try {
-            if (!p.getBoolean("consent",false) || p.getBoolean("vpn",false) || key.isEmpty() ||
-                network!=p.getBoolean("online",false) || !key.equals(p.getString("rx",""))) return "";
-            String result="";
-            if (req.startsWith("change\n")) {
+            if (!p.getBoolean("consent",false) || !Devices.valid(key) ||
+                network!=p.getBoolean("online",false) || req==null || req.length()>3100) return "";
+            int slot=Devices.member(p,key);
+            if (slot<0 && !req.startsWith("join5\n"))return "";
+            if (slot<0) return p.devices.request(key,req,android.os.SystemClock.elapsedRealtime());
+            boolean viewer=p.getBoolean("view"+slot,true);
+            if ("snapshot".equals(req))return (viewer?"view":"edit")+"\n"+p.getString("rev","initial")+"\n"+rules(p);
+            if (req.startsWith("change\n") && !viewer) {
                 int cut=req.indexOf('\n',7);
                 if (cut>7) {
                     String version=req.substring(7,cut);
-                    if (!version.equals(p.getString("rev","initial"))) result="stale";
-                    else if (save(p, req.substring(cut+1))) result="ok\n"+p.getString("rev","initial");
+                    if (!version.equals(p.getString("rev","initial")))return "stale";
+                    if (save(p,req.substring(cut+1),p.getString("uid"+slot,"")))return "ok\n"+p.getString("rev","initial");
                 }
             }
-            if ("snapshot".equals(req)) result=p.getString("rev","initial")+"\n"+rules(p);
-            return result;
-        } finally { EDIT.unlock(); }
+            return "";
+        } finally {EDIT.unlock();}
     }
     private void deliver() throws Exception {
-        String key = p.getString("rx","");
-        String[] q = relay.receive(key,"rules");
-        if (q==null || !on() || !online() || q[1].length()>3100) return;
-        String reply = respond(p,key,q[1],true);
-        if (!reply.isEmpty() && on() && online() && key.equals(p.getString("rx","")))
-            Relay.reply(key,"rules",q[0],reply);
+        for (int i=3;i>=0 && on() && online();i--) {
+            String key=keyAt(p,i);
+            if (key.isEmpty())continue;
+            String[] q=relay.receive(key,"rules");
+            if(q==null || !running)continue;
+            String reply=respond(p,key,q[1],true);
+            if (!reply.isEmpty() && running && online() && (i==3 || key.equals(keyAt(p,i))))
+                Relay.reply(key,"rules",q[0],reply);
+        }
     }
     private InetAddress endpoint() {
         return online() ? null : Route.local(host,false);

@@ -1,18 +1,18 @@
 package br.familia.farol;
 
-import android.content.SharedPreferences;
+
 import android.location.Location;
 
 /** Só há três pontos definidos manualmente. A posição do telefone não é gravada. */
 final class Places {
-    private final SharedPreferences pref;
+    private final Vault pref;
     private final Location[] centers = new Location[3];
     private final String[] names = {"Casa","Escola","Outro local"};
     private final Zone[] zones = {new Zone(),new Zone(),new Zone()};
     private int changes;
     private String latest = "0";
 
-    Places(SharedPreferences data) {
+    Places(Vault data) {
         pref = data;
         for (int i=0;i<3;i++) {
             String[] v = data.getString("p"+i,"").split(",");

@@ -28,7 +28,7 @@ public final class SafetyPanel {
     }
     @JavascriptInterface public String places() {
         if (!rules.active || !rules.unlocked) return "";
-        return new Places(host.getSharedPreferences("places",0)).list();
+        return new Places(Vault.at(host)).list();
     }
     @JavascriptInterface public void act(String action,String ip,String key,int radius,boolean online) {
         if (rules.active && action != null) host.runOnUiThread(new Task(this,action,ip,key,radius,online));
@@ -74,7 +74,7 @@ public final class SafetyPanel {
                     return;
                 }
                 if (action.matches("del[012]")) {
-                    new Places(host.getSharedPreferences("places",0)).set(Integer.parseInt(action.substring(3)),null);
+                    new Places(Vault.at(host)).set(Integer.parseInt(action.substring(3)),null);
                     return;
                 }
                 boolean child="child".equals(action);
