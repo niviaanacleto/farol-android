@@ -2,9 +2,9 @@
 
 Controle familiar para vídeos, séries, animes, jogos e conversas. O responsável pode ajustar as regras no próprio celular da criança ou em outro Android pelo Wi-Fi local ou pela internet usando apenas o Farol.
 
-**0.4.0-alpha.2 · versão experimental.** Ainda não validada em celulares reais. Para os primeiros testes, use aparelhos de adultos, perfis de teste e conteúdo adequado. Mantenha os controles parentais das plataformas.
+**0.4.0-alpha.3 · versão experimental.** Ainda não validada em celulares reais. Para os primeiros testes, use aparelhos de adultos, perfis de teste e conteúdo adequado. Mantenha os controles parentais das plataformas.
 
-[Site do Farol](https://farol.amevuri.com.br/) · [Baixar a versão de teste](https://github.com/niviaanacleto/farol-android/releases/tag/v0.4.0-alpha.2) · [Como contribuir](CONTRIBUTING.md) · [Enviar uma sugestão](https://github.com/niviaanacleto/farol-android/issues/new) · [Privacidade e segurança](SECURITY.md)
+[Site do Farol](https://farol.amevuri.com.br/) · [Baixar a versão de teste](https://github.com/niviaanacleto/farol-android/releases/tag/v0.4.0-alpha.3) · [Como contribuir](CONTRIBUTING.md) · [Enviar uma sugestão](https://github.com/niviaanacleto/farol-android/issues/new) · [Privacidade e segurança](SECURITY.md)
 
 ## O que o Farol faz
 
@@ -21,6 +21,14 @@ Controle familiar para vídeos, séries, animes, jogos e conversas. O responsáv
 O modo **Filtrar** procura títulos e classificações numéricas no texto que cada aplicativo disponibiliza à acessibilidade do Android. Ao identificar uma restrição, o serviço tenta voltar à tela inicial. Imagens, títulos abreviados e telas sem classificação podem passar. Recomendações e outros textos visíveis podem disparar uma saída indevida. A interface de cada plataforma muda com o tempo.
 
 **Bloquear** tenta impedir a abertura do aplicativo inteiro. **Liberar** suspende as regras dele, inclusive a pausa. O Farol não altera perfis nas plataformas, não remove títulos do catálogo e não impede desinstalação, uso pelo navegador, respostas por notificações ou reprodução em segundo plano. O bloqueio de SMS pode afetar mensagens importantes. Combine um meio de contato alternativo.
+
+## Atualizar o Farol
+
+Se você já usa a versão 0.3 ou a 0.4.0-alpha.2, baixe esta prévia manualmente em cada aparelho. Abra o APK oficial e toque em **Atualizar**, sem desinstalar. Confira o PIN, as regras e as permissões. Se o Android bloquear a atualização, mantenha a instalação anterior e as proteções do aparelho.
+
+A partir da 0.4.0-alpha.3, ao abrir o painel com o PIN, o Farol consulta o GitHub se tiverem passado 24 horas desde a última verificação bem-sucedida. Em caso de falha, pode tentar novamente na próxima abertura após uma hora. O aviso aparece no Início quando há uma nova versão. Em **Família → Atualizações**, veja a versão instalada, a data da consulta e o botão **Verificar agora**. É possível desligar a consulta automática em cada aparelho.
+
+O canal de testes inclui prévias. A consulta procura o APK oficial nas 30 publicações mais recentes. O responsável decide quando abrir a página da versão, baixar o APK e confirmar a instalação no Android.
 
 ## Primeira configuração
 

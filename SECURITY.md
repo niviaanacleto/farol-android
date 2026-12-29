@@ -28,6 +28,12 @@ No Wi-Fi local as mensagens usam conexão direta. Não exponha as portas 41917 e
 
 Quem possuir o código e acesso à internet ou à rede local correspondente poderá ler e alterar as regras. Em caso de perda, use **Revogar vínculo** no aparelho supervisionado. Remover os dados do aparelho do responsável não invalida a autorização no outro dispositivo. A pausa e o PIN não impedem a desinstalação nem a desativação do serviço.
 
+## Verificação de versões
+
+Após o desbloqueio local do painel, o Farol pode consultar por HTTPS as versões públicas do repositório em api.github.com. O GitHub recebe dados técnicos da conexão, como o endereço IP e o identificador genérico Farol-Android. A consulta não inclui PIN, localização, regras, códigos de vínculo, conta, identificador do aparelho nem versão instalada. O resultado, os horários e a preferência ficam no próprio aparelho. Desative a verificação automática em **Família → Atualizações**.
+
+A consulta não segue redirecionamentos e só reconhece anúncios com o endereço esperado do APK no repositório oficial. Abrir a página da versão depende da ação do responsável. A instalação é confirmada no Android. Se houver alerta de segurança, interrompa a instalação e mantenha o Play Protect ativo.
+
 ## Comunicação de falhas
 
 Não divulgue dados de terceiros, credenciais ou detalhes de exploração em issues, comentários ou pull requests. Se a aba Security oferecer um canal de relatório privado, use-o. Se não estiver disponível, abra uma solicitação genérica pedindo um canal reservado, sem descrever o problema em público.
