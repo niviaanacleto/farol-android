@@ -1,6 +1,9 @@
 name: Verificar APK no Android
 on:
   workflow_dispatch:
+  push:
+    branches: [previa-0.4]
+    paths: ['.github/workflows/verificar-android.yml']
 
 permissions:
   contents: read
@@ -10,19 +13,33 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     env:
-      APK: Farol-0.3.0-alpha.1.apk
-      DIGEST: 6fe39d17c22e9548c14ef0fe75390014ad6143d9d8c564d9941c9defe56822a5
+      APK: Farol-0.4.0-alpha.1.apk
+      DIGEST: 80ee6ad861bf937082f26716d64e5d8a6c7fb03caf36fec53b7dbdcb97c5f625
       SYSTEM_IMAGE: "system-images;android-30;google_apis;x86_64"
     steps:
-      - name: Obter a versão pública e conferir o SHA-256
+      - name: Verificar o código da revisão
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validar regras, sessões e interface
         run: |
           set -eu
-          base="https://github.com/niviaanacleto/farol-android"
-          curl -fsSL --retry 3 "$base/releases/download/v0.3.0-alpha.1/$APK" -o "$APK"
+          node relay/test.mjs
+          node test/interface.cjs
+          jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          test -f "$jar"
+          javac --release 8 -encoding UTF-8 -cp "$jar" -d classes app/src/main/java/br/familia/farol/*.java test/*.java
+          java -cp classes br.familia.farol.PolicyTest
+          java -cp classes br.familia.farol.SafetyTest
+          java -cp "classes:$jar" br.familia.farol.RelayTest
+      - name: Obter e conferir a prévia assinada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release download v0.4.0-alpha.1 -R "$GITHUB_REPOSITORY" --pattern "$APK"
           echo "$DIGEST  $APK" | sha256sum -c -
-          curl -fsSL --retry 3 "$base/archive/refs/tags/v0.3.0-alpha.1.zip" -o fonte.zip
-          unzip -q fonte.zip
-          mv farol-android-0.3.0-alpha.1 fonte
+          unzip -p "$APK" assets/index.html | cmp - app/src/main/assets/index.html
       - name: Conferir assinatura e manifesto com o SDK oficial
         run: |
           set -eu
@@ -31,15 +48,6 @@ jobs:
           "$bt/aapt" dump badging "$APK" | tee dados.txt
           grep -F "package: name='br.familia.farol'" dados.txt
           grep -F "launchable-activity: name='br.familia.farol.MainActivity'" dados.txt
-      - name: Compilar o código Java com a API 35 e rodar testes de política
-        run: |
-          set -eu
-          jar="$ANDROID_HOME/platforms/android-35/android.jar"
-          test -f "$jar"
-          javac --release 8 -encoding UTF-8 -cp "$jar" -d classes fonte/app/src/main/java/br/familia/farol/*.java fonte/test/*.java
-          java -cp classes br.familia.farol.PolicyTest
-          java -cp classes br.familia.farol.SafetyTest
-          echo 'Testes da lógica de bloqueios e alertas aprovados.' >> "$GITHUB_STEP_SUMMARY"
       - name: Criar dispositivo de teste descartável
         run: |
           set -eu
@@ -79,7 +87,7 @@ jobs:
           adb shell wm dismiss-keyguard || true
           adb install -r "$APK"
           adb logcat -c
-          curl -fsSL --retry 3 "https://raw.githubusercontent.com/niviaanacleto/farol-android/$GITHUB_SHA/test/smoke.py" -o smoke-current.py
+          cp test/smoke.py smoke-current.py
           python3 -u smoke-current.py || {
             adb logcat -d -s AndroidRuntime:E chromium:E | tail -65
             exit 1
