@@ -14,19 +14,25 @@ O compartilhamento é opcional, exige início local, PIN, acesso à localizaçã
 
 Os locais escolhidos manualmente ficam no armazenamento privado do aparelho de origem até serem apagados. A localização mais recente, centro, precisão, carga da bateria e indicadores da sessão ficam em memória. Não há histórico de trajetos. O sistema pode reter notificações. O app de mapas recebe coordenadas apenas por escolha local. Câmera, galeria e eventuais backups do dispositivo têm políticas próprias. O Farol não solicita acesso à câmera ou microfone, não envia mídia e não aceita comandos remotos para abrir a câmera. Qualquer pessoa com o aparelho desbloqueado pode encerrar o compartilhamento ou acionar e responder ao SOS. Não há garantia de identidade de quem respondeu.
 
+## Proteção local na 0.5
+
+Regras, lugares, verificador do PIN, tentativas e vínculos ficam em arquivo privado cifrado com AES-GCM, chave do Android Keystore, escrita atômica e conferência de leitura. A pasta fica fora do backup do app. A migração descarta credenciais antigas e só limpa as preferências após conferir o arquivo novo. Não há garantia de eliminação física de cópias anteriores. Se a chave ou o arquivo ficarem indisponíveis, o painel recusa o acesso. Confira o espaço, feche e reabra o app e confirme o estado da proteção. Não apague o armazenamento se quiser preservar os dados. Não há recuperação da chave em nuvem.
+
+A biometria é opcional e restrita ao aparelho não supervisionado com Android 11 ou superior. Qualquer biometria forte cadastrada pode autorizar. Troque o PIN para desativar o recurso e revise os cadastros no sistema. A autenticação do painel não impede desinstalação nem protege contra comprometimento do Android.
+
 ## Vínculo das regras
 
-A geração de um código é opcional. As regras, a faixa etária, os títulos digitados, os horários e o estado da configuração são dados privados da família. O aparelho armazena as configurações, o verificador do PIN e os dados de vínculo no armazenamento privado do app. O segredo do vínculo permanece no aparelho até a revogação ou limpeza. O PIN não é transmitido.
+O convite de dois minutos permite uma solicitação. O responsável deve conferir o apelido e o acesso nos dois painéis, digitar o código de confirmação no aparelho supervisionado e finalizar no outro celular. Três erros cancelam o pedido. Cada autorização usa credencial distinta. A consulta não permite gravar. O aparelho supervisionado registra localmente a origem e a hora da última mudança, sem histórico. Uma versão de regras desatualizada é recusada em edições remotas.
 
 ### Conexão pela internet
 
-No modo Internet, apenas o código secreto compartilhado nos dois aparelhos permite decifrar o conteúdo. Os celulares usam HTTPS, AES-GCM, identificadores derivados por HMAC e desafios de resposta. O QR contém o segredo. Um leitor de QR, a área de transferência ou uma foto podem expô-lo. O Farol não contém leitor de câmera próprio nesta prévia. Prefira digitar o código se não tiver um leitor local confiável.
+A entrega usa HTTPS e mensagens cifradas com AES-GCM. O vínculo usa um par temporário RSA-OAEP para entregar a credencial individual. O PIN não circula. O QR de regras contém o convite e o QR do SOS contém o segredo da sessão. Fotos, leitores externos e a área de transferência podem expô-los. Prefira digitar os códigos.
 
 O Worker na Cloudflare processa endereços de rede, horários, volume e identificadores opacos. O D1 recebe texto cifrado com validade para leitura de 40 segundos. Cada retirada consome a mensagem. A limpeza remove registros vencidos nas próximas gravações ou quando houver disparo agendado. Metadados e cópias de recuperação da infraestrutura podem durar mais. O serviço depende de cota compartilhada e pode sofrer indisponibilidade. Não há garantia de entrega, exclusividade do leitor ou disponibilidade contínua.
 
 No Wi-Fi local as mensagens usam conexão direta. Não exponha as portas 41917 e 41918 na internet.
 
-Quem possuir o código e acesso à internet ou à rede local correspondente poderá ler e alterar as regras. Em caso de perda, use **Revogar vínculo** no aparelho supervisionado. Remover os dados do aparelho do responsável não invalida a autorização no outro dispositivo. A pausa e o PIN não impedem a desinstalação nem a desativação do serviço.
+Em caso de perda, revogue o acesso no aparelho supervisionado, encerre também qualquer SOS compartilhado e confira os demais vínculos. A revogação cancela convites pendentes e impede novos pedidos com a credencial antiga. Não desfaz consultas ou alterações já processadas. Para excluir tudo, primeiro encerre as sessões e revogue os vínculos. Limpar o armazenamento no Android também remove o PIN e as regras.
 
 ## Verificação de versões
 
