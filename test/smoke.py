@@ -78,7 +78,27 @@ if "SafetyService" not in services or "isForeground=true" not in services:
     raise RuntimeError("O serviço do SOS não ficou ativo em primeiro plano")
 if not shell("pidof",package).strip():raise RuntimeError("Processo encerrado")
 report("Sessão iniciada em primeiro plano com permissão de localização no emulador.")
-touch(find("Encerrar neste celular"))
+# Somente emulador de CI descartável. O código nunca é gravado no log.
+tested_wire=False
+for attempt in range(5):
+    rows=screen()
+    if not tested_wire:
+        code=next((m.group() for text,_,_,_ in rows if (m:=re.search(r"(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{22}(?![A-Za-z0-9_-])",text))),None)
+        if code:
+            tested_wire=True
+            jar=os.path.join(os.environ["ANDROID_HOME"],"platforms","android-35","android.jar")
+            probe=subprocess.run(["java","-cp","classes:"+jar,"br.familia.farol.RelayTest","--test-emulator"],input=(code+"\n").encode("ascii"),timeout=100)
+            if probe.returncode!=0:raise RuntimeError("Sem retorno do canal SOS no emulador")
+            report("O emulador respondeu por HTTPS ao responsável simulado sem Tailscale.")
+            rows=screen()
+    stop=next((pt for text,pt,_,_ in rows if "Encerrar neste celular" in text),None)
+    if stop:
+        touch(stop)
+        break
+    shell("input","swipe",540,2850,540,600,550)
+else:
+    raise RuntimeError("Controle de encerramento não encontrado")
+if not tested_wire: report("O código de teste não foi exposto à automação. Teste de rede do emulador pendente.")
 time.sleep(2)
 if "isForeground=true" in shell("dumpsys","activity","services",package):
     raise RuntimeError("Falha ao encerrar")

@@ -28,6 +28,14 @@ public final class RelayTest {
         check(reply.equals(job.get(24,TimeUnit.SECONDS)),"retorno "+name);
     }
     public static void main(String[] args) throws Exception {
+        if (args.length==1 && "--test-emulator".equals(args[0])) {
+            String session = new java.io.BufferedReader(new java.io.InputStreamReader(System.in)).readLine();
+            check(session!=null && session.matches("[a-zA-Z0-9_-]{22}"),"Código de teste ausente");
+            String[] state = SafetyLogic.unpack(Relay.ask(session,"sos","watch3|0|0"));
+            check(state!=null && state.length==18,"Resposta do emulador ausente");
+            System.out.println("Resposta SOS autenticada no emulador.");
+            return;
+        }
         String key=Link.fresh(16);
         String body=System.currentTimeMillis()+"\nTESTE";
         String cipher=Link.crypt(body,key,"farol/v4/rules",true);
