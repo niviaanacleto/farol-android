@@ -2,9 +2,9 @@
 
 Controle familiar para vídeos, séries, animes, jogos e conversas. O responsável pode ajustar as regras no próprio celular da criança ou em outro Android pelo Wi-Fi local ou pela internet usando apenas o Farol.
 
-**0.5.0-alpha.1 · branch de validação. Sem lançamento.** Ainda não validada em celulares reais. Para os primeiros testes, use aparelhos de adultos, perfis de teste e conteúdo adequado. Mantenha os controles parentais das plataformas.
+**0.5.0-alpha.2 · prévia de testes.** Ainda não validada em celulares reais. Para os primeiros testes, use aparelhos de adultos, perfis de teste e conteúdo adequado. Mantenha os controles parentais das plataformas.
 
-[Site do Farol](https://farol.amevuri.com.br/) · [Versão publicada 0.4.0-alpha.3](https://github.com/niviaanacleto/farol-android/releases/tag/v0.4.0-alpha.3) · [Como contribuir](CONTRIBUTING.md) · [Enviar uma sugestão](https://github.com/niviaanacleto/farol-android/issues/new) · [Privacidade e segurança](SECURITY.md)
+[Site do Farol](https://farol.amevuri.com.br/) · [Versões e APKs publicados](https://github.com/niviaanacleto/farol-android/releases) · [Como contribuir](CONTRIBUTING.md)
 
 ## O que o Farol faz
 
@@ -24,7 +24,7 @@ O modo **Filtrar** procura títulos e classificações numéricas no texto que c
 
 ## Atualizar o Farol
 
-Esta prévia é dedicada à validação técnica. Mantenha a versão lançada nos dispositivos da família. Na atualização de teste, a 0.5 migra o verificador do PIN, regras e lugares para armazenamento cifrado. Os vínculos antigos são descartados. Não desinstale para atualizar. O retorno à 0.4 não recupera esses dados. Se houver alerta de segurança, pare e mantenha o Play Protect ligado.
+Baixe o mesmo APK de teste nos dois aparelhos. O sufixo `-teste.apk` indica instalação manual. Abra o arquivo e toque em **Atualizar**, sem desinstalar. Confira PIN, regras e permissões. Se o Play Protect pedir uma análise, aguarde. Mantenha a proteção ligada e interrompa a instalação diante de bloqueio ou alerta de app nocivo. Ao vir da série 0.4, refaça os vínculos. Se já usava a 0.5, confira os aparelhos autorizados antes de gerar novo convite.
 
 A partir da 0.4.0-alpha.3, ao abrir o painel com o PIN, o Farol consulta o GitHub se tiverem passado 24 horas desde a última verificação bem-sucedida. Em caso de falha, pode tentar novamente na próxima abertura após uma hora. O aviso aparece no Início quando há uma nova versão. Em **Família → Atualizações**, veja a versão instalada, a data da consulta e o botão **Verificar agora**. É possível desligar a consulta automática em cada aparelho.
 
@@ -41,13 +41,15 @@ O canal de testes inclui prévias. A consulta procura o APK oficial nas 30 publi
 
 ## Vincular os dois celulares
 
-A versão 0.5 precisa estar nos dois aparelhos de teste. Internet e Wi-Fi local são modos separados. No Wi-Fi, informe também o endereço exibido. Não exponha portas na internet.
+Use dois aparelhos de teste com a mesma versão e o mesmo modo de conexão. Para começar, escolha Internet.
 
-1. No aparelho supervisionado, abra **Família → Este é o celular da criança**. Ative as duas etapas e escolha como o responsável poderá acessar as regras. Prefira **Convidar só para consulta** quando não precisar de edição.
-2. No outro aparelho, abra **Família → Este é meu celular**. Escolha o mesmo modo, informe um apelido sem dados pessoais, digite o convite e solicite acesso. Mantenha ambos os painéis abertos.
-3. Confira o nome e o tipo de acesso nos dois aparelhos. Digite os seis números mostrados ao responsável no aparelho supervisionado e aprove. No outro aparelho, toque em **Concluir vínculo**. O convite aceita uma solicitação e expira em dois minutos. Se não concluir, confira os autorizados antes de repetir.
-4. Em **Família → Privacidade e segurança**, consulte a última alteração, revogue cada aparelho separadamente ou remova lugares após encerrar o SOS. O limite é de três responsáveis no mesmo modo de rede. Cada responsável guarda um vínculo por vez. Esquecer localmente não revoga o acesso na origem.
-5. A biometria opcional exige Android 11 ou posterior e biometria forte cadastrada. Use somente no aparelho pessoal do adulto. No supervisionado, use o PIN exclusivo do Farol. Confira os [limites e cuidados](SECURITY.md).
+1. **Aparelho supervisionado**. Abra Família → Gerar convite. Confira as duas permissões, selecione o acesso e toque em Gerar convite. Deixe a tela aberta. O convite aceita um único pedido por até dois minutos.
+2. **Responsável**. Abra Família → Ler QR ou digitar código → Ler QR Code. Leia o QR do convite. O QR do site e o do SOS têm outras funções. Se o painel bloquear durante a leitura, entre de novo com seu PIN. Você também pode digitar os 22 caracteres, respeitando maiúsculas e minúsculas. Em Wi-Fi local, informe o endereço mostrado no aparelho supervisionado.
+3. **Responsável**. Confira o apelido e toque em Solicitar acesso. Aguarde os seis números.
+4. **Aparelho supervisionado**. Confira a identidade e a permissão, digite os seis números e toque em Aprovar aparelho. O pedido tem uma nova janela de dois minutos para confirmação.
+5. **Responsável**. Toque em Concluir vínculo e confira o acesso. Se faltar resposta, verifique internet, data e hora automáticas e o modo nos dois celulares. Se o pedido já chegou mas os números não apareceram, recuse o pedido e crie um novo convite. Se já aprovou, confira os autorizados antes de repetir.
+
+Em **Família → Privacidade e segurança**, revise a última alteração e revogue acessos individualmente. O limite é de três responsáveis no mesmo modo de rede. Cada responsável guarda um vínculo por vez. Esquecer localmente não revoga o acesso na origem. O SOS é separado. Consulte os [cuidados de segurança](SECURITY.md).
 
 ## Farol SOS
 

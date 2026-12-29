@@ -20,6 +20,10 @@ Regras, lugares, verificador do PIN, tentativas e vínculos ficam em arquivo pri
 
 A biometria é opcional e restrita ao aparelho não supervisionado com Android 11 ou superior. Qualquer biometria forte cadastrada pode autorizar. Troque o PIN para desativar o recurso e revise os cadastros no sistema. A autenticação do painel não impede desinstalação nem protege contra comprometimento do Android.
 
+## Leitura de convites na 0.5.0-alpha.2
+
+O botão Ler QR Code usa o [Google Code Scanner](https://developers.google.com/ml-kit/vision/barcode-scanning/code-scanner). A leitura é iniciada pelo responsável e o Farol não pede permissão direta de câmera. O serviço pode precisar baixar o módulo na primeira leitura. Sem o leitor, use a digitação manual. O app aceita apenas o formato de convite do Farol e não abre links do QR. Se o Android tirar o painel do primeiro plano, desbloqueie-o para recuperar o resultado temporário. A leitura não autoriza o vínculo sozinha.
+
 ## Vínculo das regras
 
 O convite de dois minutos permite uma solicitação. O responsável deve conferir o apelido e o acesso nos dois painéis, digitar o código de confirmação no aparelho supervisionado e finalizar no outro celular. Três erros cancelam o pedido. Cada autorização usa credencial distinta. A consulta não permite gravar. O aparelho supervisionado registra localmente a origem e a hora da última mudança, sem histórico. Uma versão de regras desatualizada é recusada em edições remotas.
