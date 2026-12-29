@@ -1,8 +1,8 @@
 package br.familia.farol;
 
 import android.os.SystemClock;
-import com.google.android.gms.mlkit.codescanner.GmsBarcodeScannerOptions;
-import com.google.android.gms.mlkit.codescanner.GmsBarcodeScanning;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 import com.google.mlkit.vision.barcode.common.Barcode;
 
 /** Só é chamado pelo responsável. Não há acesso direto do Farol à câmera. */
