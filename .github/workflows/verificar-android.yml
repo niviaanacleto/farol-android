@@ -2,7 +2,7 @@ name: Verificar APK no Android
 on:
   workflow_dispatch:
   push:
-    branches: [teste-apk-0.4.2]
+    branches: [teste-apk-0.4.3]
 
 permissions:
   contents: read
@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     env:
-      APK: Farol-0.4.0-alpha.2.apk
-      DIGEST: 55a261420ae4e67d911e0f85e126b6d1fdecd399c24414019049b8ada477078f
+      APK: Farol-0.4.0-alpha.3.apk
+      DIGEST: a7bfb98994f2ac04a47e2bff0a7ccbe14fcd1ca18153fd367a53aa01f07d9b4b
       SYSTEM_IMAGE: "system-images;android-30;google_apis;x86_64"
     steps:
       - name: Verificar o código da revisão
@@ -31,14 +31,17 @@ jobs:
           java -cp classes br.familia.farol.PolicyTest
           java -cp classes br.familia.farol.SafetyTest
           java -cp "classes:$jar" br.familia.farol.RelayTest
+          java -cp "classes:$jar" br.familia.farol.UpdatesTest
       - name: Obter e conferir a prévia assinada
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           if [ ! -f "$APK" ]; then
-            gh release download v0.4.0-alpha.2 -R "$GITHUB_REPOSITORY" --pattern "$APK"
+            gh release download v0.4.0-alpha.3 -R "$GITHUB_REPOSITORY" --pattern "$APK"
           fi
+          gh release download v0.4.0-alpha.2 -R "$GITHUB_REPOSITORY" --pattern 'Farol-0.4.0-alpha.2.apk' --output anterior.apk
+          echo "55a261420ae4e67d911e0f85e126b6d1fdecd399c24414019049b8ada477078f  anterior.apk" | sha256sum -c -
           echo "$DIGEST  $APK" | sha256sum -c -
           unzip -p "$APK" assets/index.html | cmp - app/src/main/assets/index.html
       - name: Conferir assinatura e manifesto com o SDK oficial
@@ -61,7 +64,7 @@ jobs:
           test -s "$ANDROID_AVD_HOME/farol.avd/config.ini"
           printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-30\n' "$ANDROID_AVD_HOME/farol.avd" > "$ANDROID_AVD_HOME/farol.ini"
           "$ANDROID_HOME/emulator/emulator" -list-avds
-      - name: Instalar o APK e conferir a primeira tela em Android 11
+      - name: Testar a atualização, o PIN, a consulta ao GitHub e o SOS no Android 11
         run: |
           set -eu
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
@@ -86,7 +89,7 @@ jobs:
           if [[ "$boot" != "1" ]]; then tail -60 emulator.log; exit 1; fi
           adb shell input keyevent 82
           adb shell wm dismiss-keyguard || true
-          adb install -r "$APK"
+          adb install -r anterior.apk
           adb logcat -c
           cp test/smoke.py smoke-current.py
           python3 -u smoke-current.py || {
