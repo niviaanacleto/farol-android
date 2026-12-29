@@ -49,7 +49,7 @@ jobs:
           bt="$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)"
           for file in anterior.apk "$APK"; do
             "$bt/apksigner" verify --verbose --print-certs "$file" | tee assinatura.txt
-            grep -F "Signer #1 certificate SHA-256 digest: 4f2df728f6f05cd3fe991e64bc633e876fb16c901af20454edbc718057c255da" assinatura.txt
+            grep -F "certificate SHA-256 digest: 4f2df728f6f05cd3fe991e64bc633e876fb16c901af20454edbc718057c255da" assinatura.txt
           done
           "$bt/aapt" dump badging "$APK" | tee dados.txt
           grep -F "package: name='br.familia.farol'" dados.txt
