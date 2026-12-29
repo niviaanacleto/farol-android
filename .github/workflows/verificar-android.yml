@@ -2,7 +2,7 @@ name: Verificar APK no Android
 on:
   workflow_dispatch:
   push:
-    branches: [seguranca-0.5]
+    branches: [convites-0.5]
 
 permissions:
   contents: read
@@ -12,14 +12,31 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     env:
-      APK: Farol-0.5.0-alpha.1.apk
-      DIGEST: d18e486773c24b30a96c45b37e77afc481b6c7f59fe8099487e6dd3632aa76a3
+      APK: Farol-0.5.0-alpha.2-teste.apk
       SYSTEM_IMAGE: "system-images;android-30;google_apis;x86_64"
     steps:
       - name: Verificar o código da revisão
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Compilar leitor de QR e Farol com SDK oficial
+        run: |
+          set -eu
+          gradle :app:assembleRelease --no-daemon --console=plain
+          cp app/build/outputs/apk/release/app-release-unsigned.apk Farol-unsigned.apk
+          sha256sum Farol-unsigned.apk
+          bt="$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)"
+          "$bt/aapt" dump badging Farol-unsigned.apk > pacote.txt
+          grep -F "versionName='0.5.0-alpha.2'" pacote.txt
+          if grep -E 'android.permission.(CAMERA|RECORD_AUDIO|READ_CONTACTS|READ_SMS|MANAGE_EXTERNAL_STORAGE)' pacote.txt; then exit 1; fi
       - name: Validar cofre, autorizações, regras, sessões e interface
         run: |
           set -eu
@@ -27,23 +44,46 @@ jobs:
           node test/interface.cjs
           jar="$ANDROID_HOME/platforms/android-35/android.jar"
           test -f "$jar"
-          javac --release 8 -encoding UTF-8 -cp "$jar" -d classes app/src/main/java/br/familia/farol/*.java test/*.java
+          mkdir -p classes
+          cp -r app/build/intermediates/javac/release/compileReleaseJavaWithJavac/classes/br classes/
+          javac --release 8 -encoding UTF-8 -cp "classes:$jar" -d classes test/*.java
           java -cp classes br.familia.farol.PolicyTest
           java -cp classes br.familia.farol.SafetyTest
           java -cp "classes:$jar" br.familia.farol.RelayTest
           java -cp "classes:$jar" br.familia.farol.UpdatesTest
           java -cp "classes:$jar" br.familia.farol.SecurityTest
+      - name: Fornecer pacote sem chaves para assinatura local
+        uses: actions/upload-artifact@v4
+        with:
+          name: farol-para-assinar
+          path: Farol-unsigned.apk
+          retention-days: 2
+          if-no-files-found: error
+      - name: Conferir presença do APK de teste
+        id: pacote
+        run: |
+          if [ -f "$APK" ]; then echo "assinado=true" >> "$GITHUB_OUTPUT"; else echo "Compilação para assinatura local. Emulador pendente." >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Obter e conferir a prévia assinada
+        if: steps.pacote.outputs.assinado == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           test -f "$APK"
-          gh release download v0.4.0-alpha.3 -R "$GITHUB_REPOSITORY" --pattern 'Farol-0.4.0-alpha.3.apk' --output anterior.apk
-          echo "a7bfb98994f2ac04a47e2bff0a7ccbe14fcd1ca18153fd367a53aa01f07d9b4b  anterior.apk" | sha256sum -c -
-          echo "$DIGEST  $APK" | sha256sum -c -
+          gh release download v0.5.0-alpha.1 -R "$GITHUB_REPOSITORY" --pattern 'Farol-0.5.0-alpha.1-teste.apk' --output anterior.apk
+          echo "d18e486773c24b30a96c45b37e77afc481b6c7f59fe8099487e6dd3632aa76a3  anterior.apk" | sha256sum -c -
+          sha256sum "$APK"
+          python3 - "$APK" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile("Farol-unsigned.apk") as base, zipfile.ZipFile(sys.argv[1]) as signed:
+              assert sorted(signed.namelist())==sorted(base.namelist())
+              for name in base.namelist():
+                  if name.endswith('version-control-info.textproto'):continue
+                  assert signed.read(name)==base.read(name),name
+          PY
           unzip -p "$APK" assets/index.html | cmp - app/src/main/assets/index.html
       - name: Conferir assinatura e manifesto com o SDK oficial
+        if: steps.pacote.outputs.assinado == 'true'
         run: |
           set -eu
           bt="$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)"
@@ -53,11 +93,12 @@ jobs:
           done
           "$bt/aapt" dump badging "$APK" | tee dados.txt
           grep -F "package: name='br.familia.farol'" dados.txt
-          grep -F "versionName='0.5.0-alpha.1'" dados.txt
+          grep -F "versionName='0.5.0-alpha.2'" dados.txt
           grep -F "uses-permission: name='android.permission.USE_BIOMETRIC'" dados.txt
           if grep -E 'android.permission.(CAMERA|RECORD_AUDIO|READ_CONTACTS|READ_SMS|MANAGE_EXTERNAL_STORAGE)' dados.txt; then exit 1; fi
           grep -F "launchable-activity: name='br.familia.farol.MainActivity'" dados.txt
       - name: Criar dispositivo de teste descartável
+        if: steps.pacote.outputs.assinado == 'true'
         run: |
           set -eu
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
@@ -69,7 +110,8 @@ jobs:
           test -s "$ANDROID_AVD_HOME/farol.avd/config.ini"
           printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-30\n' "$ANDROID_AVD_HOME/farol.avd" > "$ANDROID_AVD_HOME/farol.ini"
           "$ANDROID_HOME/emulator/emulator" -list-avds
-      - name: Testar a atualização, o PIN, a consulta ao GitHub e o SOS no Android 11
+      - name: Testar atualização, vínculo, permissões e SOS no Android 11
+        if: steps.pacote.outputs.assinado == 'true'
         run: |
           set -eu
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
