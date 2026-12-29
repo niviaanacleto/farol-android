@@ -39,10 +39,11 @@ final class Relay {
             InputStream in = c.getInputStream();
             ByteArrayOutputStream buf = new ByteArrayOutputStream();
             byte[] part = new byte[2048];
-            int count;
-            while ((count=in.read(part))!=-1) {
+            int count = in.read(part);
+            while (count!=-1) {
                 if (buf.size()+count>18000) throw new Exception();
                 buf.write(part,0,count);
+                count=in.read(part);
             }
             in.close();
             return new String(buf.toByteArray(),UTF_8);
