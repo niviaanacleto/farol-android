@@ -66,3 +66,42 @@ return cases.length+3
 evaluate("("+testQR.toString()+")(farolQR,readFarol)");
 evaluate("("+testTimes.toString()+")()");
 console.log("QR, duração e consentimento verificados.");
+
+// Painel com a ponte nativa simulada, sem abrir navegador nem usar a rede.
+const queries=[];
+let status=['0.4.0-alpha.3','new','0.4.0-alpha.10','1730000000000','true'];
+const local={...fake,window:{...fake.window,FarolSafety:{view:()=>'idle'},FarolAndroid:{
+  created:()=>true,read:()=>evaluate('mock'),connected:()=>false,
+  checkUpdates:manual=>{queries.push(manual);return true},
+  automaticUpdates:enabled=>{status[4]=String(enabled)},
+  updateStatus:()=>status.join('\n')
+}}};
+vm.createContext(local);
+const run=js=>vm.runInContext(js,local);
+run(fs.readFileSync('app/src/main/assets/index.html','utf8').split('<script>')[1].split('</script>')[0]);
+run('checkFarol(true)');
+assert.deepStrictEqual(queries,[]);
+run('start(0)');
+assert.deepStrictEqual(queries,[false]);
+assert(el('newVersion').innerHTML.includes('0.4.0-alpha.10'));
+run('show(4)');
+const has=txt=>el('updates').innerHTML.includes(txt);
+assert(has('Versão instalada · 0.4.0-alpha.3')&&has('Nova versão disponível')&&has('B.showRelease()')&&has('Última consulta'));
+run('toggleUpdates()');
+assert(has('aria-checked="false"'));
+status[1]='busy';
+run('checkFarol(true)');
+assert.deepStrictEqual(queries,[false,true]);
+assert(has('disabled')&&!has('B.showRelease()'));
+status[1]='error';
+run('refreshUpdates()');
+assert(has('Não foi possível verificar')&&!has('B.showRelease()'));
+status[1]='ok';
+run('show(0)');
+assert.strictEqual(el('newVersion').innerHTML,'');
+run('show(4)');
+assert(has('Nenhuma versão mais recente')&&!has('B.showRelease()'));
+run('remote=true;checkFarol(true);toggleUpdates()');
+assert.deepStrictEqual(queries,[false,true]);
+assert.strictEqual(status[4],'false');
+console.log('Atualizações no painel, aviso, PIN, modo remoto e falha de rede passaram.');
