@@ -1,9 +1,9 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const els={},el=id=>els[id]||(els[id]={innerHTML:'',hidden:false,value:''});
+const els={},el=id=>els[id]||(els[id]={style:{},innerHTML:'',hidden:false,value:''});
 const fake={window:{scrollTo:()=>{},scrollY:0},document:{getElementById:id=>['quickSOS','session','sessionMsg'].includes(id)&&!el('main').innerHTML.includes('id="'+id+'"')?null:el(id)},setInterval:()=>0,clearInterval:()=>{},setTimeout:()=>{},clearTimeout:()=>{}}
 vm.createContext(fake);
 const evaluate=str=>vm.runInContext(str,fake);evaluate(fs.readFileSync('app/src/main/assets/index.html','utf8').split('<script>')[1].split('</script>')[0]);
-for(let i=0;i<10;i++){evaluate('show('+i+')');assert(el('main').innerHTML.length>100)}
+for(let i=0;i<11;i++){evaluate('show('+i+')');assert(el('main').innerHTML.length>100)}
 for (const choice of ['child','parent']){
  evaluate("viewChoice='"+choice+"';show(9);beginSOS()");
  for(const ev of ['fall','out','gps','net','sos','']){
@@ -15,7 +15,7 @@ for (const choice of ['child','parent']){
  }
  evaluate("doSOS('end')");
 }
-console.log('10 screens, 2 roles, 12 simulated cases, cancel and stop: PASS')
+console.log('11 screens, 2 roles, 12 simulated cases, cancel and stop: PASS')
 
 
 function testQR(generate,read){
@@ -69,9 +69,11 @@ console.log("QR, duração e consentimento verificados.");
 
 // Painel com a ponte nativa simulada, sem abrir navegador nem usar a rede.
 const queries=[];
-let status=['0.4.0-alpha.3','new','0.4.0-alpha.10','1730000000000','true'];
+let status=['0.5.0-alpha.1','new','0.5.0-alpha.10','1730000000000','true'];
 const local={...fake,window:{...fake.window,FarolSafety:{view:()=>'idle'},FarolAndroid:{
-  created:()=>true,read:()=>evaluate('mock'),connected:()=>false,
+  available:()=>true,canUnlock:()=>false,created:()=>true,
+  privacy:()=>['1','true','false','false','101'].join('\n'),
+  pairing:()=>['internet','','','','internet','','','0','','view','abcdefghijklmn|Celular 2|view','',''].join('\n'),read:()=>evaluate('mock'),connected:()=>false,
   checkUpdates:manual=>{queries.push(manual);return true},
   automaticUpdates:enabled=>{status[4]=String(enabled)},
   updateStatus:()=>status.join('\n')
@@ -83,10 +85,10 @@ run('checkFarol(true)');
 assert.deepStrictEqual(queries,[]);
 run('start(0)');
 assert.deepStrictEqual(queries,[false]);
-assert(el('newVersion').innerHTML.includes('0.4.0-alpha.10'));
+assert(el('newVersion').innerHTML.includes('0.5.0-alpha.10'));
 run('show(4)');
 const has=txt=>el('updates').innerHTML.includes(txt);
-assert(has('Versão instalada · 0.4.0-alpha.3')&&has('Nova versão disponível')&&has('B.showRelease()')&&has('Última consulta'));
+assert(has('Versão instalada · 0.5.0-alpha.1')&&has('Nova versão disponível')&&has('B.showRelease()')&&has('Última consulta'));
 run('toggleUpdates()');
 assert(has('aria-checked="false"'));
 status[1]='busy';
@@ -105,3 +107,18 @@ run('remote=true;checkFarol(true);toggleUpdates()');
 assert.deepStrictEqual(queries,[false,true]);
 assert.strictEqual(status[4],'false');
 console.log('Atualizações no painel, aviso, PIN, modo remoto e falha de rede passaram.');
+
+run('start(4)')
+const shows=s=>el('main').innerHTML.includes(s)
+assert(shows('Dados locais migrados')&&shows('Privacidade e segurança'))
+run('show(10)')
+assert(shows('Revogar acesso')&&shows('Celular 2')&&shows('Somente leitura')&&shows('Apagar lugares salvos'))
+assert(!shows('Ativar biometria'))
+run('show(7)')
+assert(shows('Solicitar acesso'))
+assert(run("receiver(['internet','','','','internet','','','90','Celular 1','edit'],true)").includes('Aprovar aparelho'))
+run('remote=true;viewer=true;persist(serial())')
+assert.strictEqual(el('toast').textContent,'Somente leitura.')
+run('B.available=()=>false;gate()')
+assert(shows('Dados protegidos indisponíveis')&&!shows('Salvar PIN'))
+console.log('Privacidade, migração, consulta, convite, revogação e falha do armazenamento passaram.')
