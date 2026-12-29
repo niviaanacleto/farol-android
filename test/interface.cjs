@@ -1,0 +1,68 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const els={},el=id=>els[id]||(els[id]={innerHTML:'',hidden:false,value:''});
+const fake={window:{scrollTo:()=>{},scrollY:0},document:{getElementById:id=>['quickSOS','session','sessionMsg'].includes(id)&&!el('main').innerHTML.includes('id="'+id+'"')?null:el(id)},setInterval:()=>0,clearInterval:()=>{},setTimeout:()=>{},clearTimeout:()=>{}}
+vm.createContext(fake);
+const evaluate=str=>vm.runInContext(str,fake);evaluate(fs.readFileSync('app/src/main/assets/index.html','utf8').split('<script>')[1].split('</script>')[0]);
+for(let i=0;i<10;i++){evaluate('show('+i+')');assert(el('main').innerHTML.length>100)}
+for (const choice of ['child','parent']){
+ evaluate("viewChoice='"+choice+"';show(9);beginSOS()");
+ for(const ev of ['fall','out','gps','net','sos','']){
+  evaluate("demoEvent('"+ev+"')");
+  assert(el('session').innerHTML.includes('Durante a sessão'));
+  assert(!el('session').innerHTML.includes('undefined'));
+  if(ev==='net')assert(el('session').innerHTML.includes('Sem conexão'));
+  if(ev==='fall'&&choice==='child'){assert(el('session').innerHTML.includes('Cancelar aviso'));evaluate("doSOS('ok')");assert(!el('session').innerHTML.includes('Cancelar aviso'))}
+ }
+ evaluate("doSOS('end')");
+}
+console.log('10 screens, 2 roles, 12 simulated cases, cancel and stop: PASS')
+
+
+function testQR(generate,read){
+let tested=0;
+for(const type of ['R','S']){
+for(const secret of ['abcdefghijklmnopqrstuv','0000000000000000000000','AAABBBccc000___---1234']){
+ const matrix=generate(secret,type);
+ const payload='F4'+type+':'+secret;
+ const masks=(x,y)=> x===6||y===6|| (x<9&&y<9) || (x>=17&&y<9) || (x<9&&y>=17) || (x>=16&&x<=20&&y>=16&&y<=20);
+ const bits=[];
+ for(const [i,x] of [24,22,20,18,16,14,12,10,8,5,3,1].entries()){
+  for(let r=0;r<25;r++){
+   let y=i%2?r:24-r;
+   for(const col of [x,x-1]) if(!masks(col,y))bits.push(matrix[y][col]^Number((col+y)%2===0))
+  }
+ }
+ let get=(n)=>parseInt(bits.splice(0,n).join(''),2);
+ if(bits.length!==359)throw Error('size');
+ let data=bits.slice(0,352).join('').match(/.{8}/g).map(q=>parseInt(q,2));
+ if(get(4)!==4||get(8)!==payload.length)throw Error('header');
+ for(const c of payload) if(get(8)!==c.charCodeAt(0)) throw Error('data');
+ let logs=[1],idx={1:0};
+ for(let i=1;i<255;i++){let k=logs.at(-1)*2; if(k>=256)k^=285; logs.push(k);idx[k]=i}
+ for(let j=0;j<10;j++){
+  let t=0;
+  for(const v of data)t=(t?logs[(idx[t]+j)%255]:0)^v;
+  if(t!==0)throw Error('ecc')
+ }
+ if(read(payload,type)!==secret||read(payload,type==='R'?'S':'R')!=='')throw Error('scope');
+ tested++;
+}}
+return tested;
+}
+function testTimes(){
+const date=new Date(2026,11,28,14,30,10);
+const cases=[['0','',0],['60','',60],['240','',240],['480','',480],['720','',720],['1440','',1440],['end','17:00',149],['end','14:00',-1],['end','24:00',-1],['-1','',-1]];
+for(const [choice,at,n] of cases) if(farolDuration(choice,at,date)!==n)throw Error('duration');
+let calls=[];
+const fake={duration:n=>n===60,act:(...args)=>{calls.push(args)}};
+farolStart(fake,'internet','60','',300,false);
+if(calls.length)throw Error('consent');
+farolStart(fake,'internet','60','',300,true);
+if(calls.length!==1||calls[0][0]!=='child'||!calls[0][4])throw Error('start');
+if(farolLength(2147483647)!=='Até encerrar') throw Error('manual');
+return cases.length+3
+}
+
+evaluate("("+testQR.toString()+")(farolQR,readFarol)");
+evaluate("("+testTimes.toString()+")()");
+console.log("QR, duração e consentimento verificados.");

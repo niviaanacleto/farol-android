@@ -41,7 +41,7 @@ def touch(point):
     shell("input","tap",*point)
     time.sleep(0.6)
 package="br.familia.farol"
-shell("wm","size","1080x2560")
+shell("wm","size","1080x3400")
 shell("wm","density","240")
 shell("settings","put","secure","show_ime_with_hard_keyboard","0")
 for perm in ("ACCESS_COARSE_LOCATION","ACCESS_FINE_LOCATION"):
@@ -65,7 +65,11 @@ for point in fields:
 touch(save)
 time.sleep(2)
 touch(find("Farol SOS"))
-share=find("Compartilhar por 1 hora")
+nodes=screen()
+check=next((pt for _,pt,_,typ in nodes if typ=="CheckBox"),None)
+if not check:check=find("Concordo em compartilhar",nodes)
+touch(check)
+share=find("Iniciar compartilhamento")
 report("O PIN de teste abriu o painel e o módulo Farol SOS.")
 touch(share)
 time.sleep(4)
@@ -74,5 +78,10 @@ if "SafetyService" not in services or "isForeground=true" not in services:
     raise RuntimeError("O serviço do SOS não ficou ativo em primeiro plano")
 if not shell("pidof",package).strip():raise RuntimeError("Processo encerrado")
 report("Sessão iniciada em primeiro plano com permissão de localização no emulador.")
+touch(find("Encerrar neste celular"))
+time.sleep(2)
+if "isForeground=true" in shell("dumpsys","activity","services",package):
+    raise RuntimeError("Falha ao encerrar")
+report("Sessão encerrada no aparelho. O serviço parou.")
 shell("am","force-stop",package)
 
