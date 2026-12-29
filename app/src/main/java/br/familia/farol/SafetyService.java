@@ -29,7 +29,9 @@ public final class SafetyService extends Service implements SensorEventListener,
     private NotificationManager notices;
     private SensorManager sensors;
     private LocationManager locations;
-    private Location center;
+    private Location center, latestPoint;
+    private Places places;
+    private long remoteEnd, started;
     private SafetyWire wire;
     private SafetyLogic logic;
     private boolean child, accelerometer;
@@ -54,7 +56,7 @@ public final class SafetyService extends Service implements SensorEventListener,
             radius = i.getIntExtra("radius",0);
             String ip = child ? "" : i.getStringExtra("ip");
             String key = child ? Link.fresh(16) : i.getStringExtra("key");
-            boolean vpn = child ? i.getBooleanExtra("vpn",false) : Route.overlay(ip);
+            boolean online = child ? i.getBooleanExtra("online",false) : Relay.online(ip);
             notices = (NotificationManager)getSystemService("notification");
             notices.createNotificationChannel(new NotificationChannel("session","Sessão Farol SOS",2));
             notices.createNotificationChannel(new NotificationChannel("danger","Alertas de segurança",4));
@@ -65,8 +67,11 @@ public final class SafetyService extends Service implements SensorEventListener,
             message = "";
             if (!allowed()) { end("Ative as notificações e os canais do Farol antes de iniciar."); return START_NOT_STICKY; }
             long start = now();
-            logic = new SafetyLogic(start);
-            wire = new SafetyWire(this,ip,key,vpn,start+3600000L);
+            started = start;
+            int duration = i.getIntExtra("minutes",60);
+            logic = new SafetyLogic(start,duration);
+            wire = new SafetyWire(this,ip,key,online,duration==0 ? 0 : start+logic.left(start));
+            if (child) places=new Places(getSharedPreferences("places",0));
             if (child) observe();
             run();
             if (current == this) new Thread(wire).start();
@@ -130,6 +135,8 @@ public final class SafetyService extends Service implements SensorEventListener,
         if (!logic.usable(stamp,now(),point.getAccuracy())) return;
         if (center == null) center = new Location(point);
         alert(logic.position(stamp, point.distanceTo(center), point.getAccuracy()+center.getAccuracy(), radius),503);
+        latestPoint = new Location(point);
+        alert(places.update(stamp,point,radius),512);
         coordinate = point.getLatitude() + "," + point.getLongitude() + "," + Math.round(point.getAccuracy());
         publish();
     }
@@ -163,6 +170,12 @@ public final class SafetyService extends Service implements SensorEventListener,
             remoteTime = t;
             String[] old = previous;
             previous = next;
+            int left = Integer.parseInt(next[11]);
+            if (left!=Integer.MAX_VALUE && remoteEnd==0) remoteEnd=t+left;
+            if (next.length==18) {
+                if (SafetyLogic.changed(old,next,15)) alert(Places.describe(next[16]),512);
+                if (SafetyLogic.changed(old,next,17)) alert("O celular chegou a 20% de bateria ou menos.",513);
+            }
             if (SafetyLogic.changed(old,next,4)) alert("Houve uma interrupção da localização.",505);
             if (SafetyLogic.changed(old,next,3)) alert("Houve uma saída da área segura.",506);
             if (SafetyLogic.changed(old,next,5)) alert("A criança respondeu “Estou bem”.",507);
@@ -177,6 +190,12 @@ public final class SafetyService extends Service implements SensorEventListener,
     void command(String action) {
         if ("end".equals(action)) { end("Sessão encerrada neste celular."); return; }
         if (logic.left(now()) <= 0) return;
+        if (child && action.matches("(set|del)[012]")) {
+            boolean save=action.startsWith("set");
+            if (save && (latestPoint==null || now()-logic.fix>20000 || radius==0))
+                recent="Escolha um raio e aguarde uma posição recente."; 
+            else recent=places.set(Integer.parseInt(action.substring(3)),save ? latestPoint : null);
+        }
         if (child && ("sos".equals(action) || "video".equals(action))) {
             logic.calls++;
             recent = "Pedido registrado. Aguarde a confirmação do aparelho.";
@@ -199,13 +218,17 @@ public final class SafetyService extends Service implements SensorEventListener,
     @Override public void run() {
         if (current != this) return;
         long t = now();
-        if (logic.left(t) <= 0) { end("A sessão de uma hora terminou."); return; }
+        if (logic.left(t) <= 0 || (remoteEnd>0 && t>=remoteEnd)) { end("A duração escolhida terminou."); return; }
+        if (!child && logic.disconnected && t - (logic.contact < 0 ? started : logic.contact) >= 180000L) {
+            end("Acompanhamento encerrado após três minutos sem contato. Confira o código e a rede."); return;
+        }
         if (t >= poll) {
             if (!allowed()) { end("Permissão de localização ou de notificações indisponível."); return; }
             if (child) {
                 BatteryManager b=(BatteryManager)getSystemService("batterymanager");
                 int value = b == null ? -1 : b.getIntProperty(4);
                 battery = value > 100 || value < 0 ? -1 : value;
+                if (logic.lowBattery(battery)) alert("Bateria em 20% ou menos.",513);
             }
             poll = t + 10000;
         }
@@ -222,13 +245,14 @@ public final class SafetyService extends Service implements SensorEventListener,
         long t = now();
         if (t >= update) {
             update = t + 10000;
-            if (child) address = Route.display(this,wire.vpn);
+            if (child) address = wire.online ? "internet" : Route.display(this,false);
         }
         String state = logic.disconnected ? "off" : logic.contact < 0 ? "wait" : "on";
-        String info = (child ? "child" : "parent") + "\n" + logic.left(t) + "\n" + state + "\n"
+        int remaining=remoteEnd>0 ? (int)Math.max(0L,remoteEnd-t) : logic.left(t);
+        String info = (child ? "child" : "parent") + "\n" + remaining + "\n" + state + "\n"
             + logic.until(t) + "\n" + (logic.contact < 0 ? -1 : (int)(t-logic.contact));
         publicView = info + "\n" + (child ? logic.calls + "\n" + confirmed + "\n" + recent : "");
-        if (child) wire.status = logic.packet(t,coordinate,battery,accelerometer,radius);
+        if (child) wire.status = logic.packet(t,coordinate,battery,accelerometer,radius) + places.packet()+"|"+logic.warnings;
         privateView = info + "\n" + (child ? address : wire.peer) + "\n" + (child ? wire.key : "")
             + "\n" + recent + "\n" + (child ? wire.status : remote) + "\n" + confirmed + "\n" + ask
             + "\n" + (child ? 0 : (int)(t-remoteTime));
@@ -243,7 +267,7 @@ public final class SafetyService extends Service implements SensorEventListener,
         if (locations != null) locations.removeUpdates(this);
         if (notices != null) { notices.cancel(502); notices.cancel(504); }
         publicView = ""; privateView = ""; remote = ""; coordinate = "";
-        center = null;
+        center = null; latestPoint=null; places=null;
         previous = null;
         stopForeground(true);
         stopSelf();

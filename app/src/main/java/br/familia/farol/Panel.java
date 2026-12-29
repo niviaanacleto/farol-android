@@ -19,6 +19,9 @@ public final class Panel implements Runnable {
     Panel(MainActivity h) {
         host = h;
         pref = h.getSharedPreferences("rules", 0);
+        // Uma atualização nunca inscreve uma chave antiga na internet.
+        if (pref.getBoolean("vpn",false)) pref.edit().putBoolean("vpn",false).putString("rx","").commit();
+        if (Route.overlay(pref.getString("ip",""))) pref.edit().putString("ip","").putString("key","").commit();
     }
     private boolean open() { return unlocked && active; }
     @JavascriptInterface public boolean created() { return pref.contains("hash"); }
@@ -27,15 +30,16 @@ public final class Panel implements Runnable {
     @JavascriptInterface public void lock() { unlocked = false; pending = null; }
     @JavascriptInterface public String pairing() {
         if (!open()) return "";
-        boolean vpn = pref.getBoolean("vpn",false);
-        return Route.display(host, vpn) + "\n" + pref.getString("rx","") + "\n" + pref.getString("ip","")
-            + "\n" + pref.getString("key","") + "\n" + (vpn ? "vpn" : "wifi")
-            + "\n" + Route.display(host,true) + "\n" + Route.display(host,false);
+        boolean online = pref.getBoolean("online",false);
+        String local = Route.display(host,false);
+        return (online ? "internet" : local) + "\n" + pref.getString("rx","") + "\n" + pref.getString("ip","")
+            + "\n" + pref.getString("key","") + "\n" + (online ? "internet" : "wifi")
+            + "\ninternet\n" + local;
     }
-    @JavascriptInterface public boolean receive(boolean start, boolean vpn) {
+    @JavascriptInterface public boolean receive(boolean start, boolean online) {
         if (!open()) return false;
-        if (start && (!consent() || !connected() || Route.local(host,vpn)==null)) return false;
-        return pref.edit().putBoolean("vpn",start && vpn).putString("rx", start ? Link.fresh(16) : "").commit();
+        if (start && (!consent() || !connected() || (!online && Route.local(host,false)==null))) return false;
+        return Link.reset(pref,start,online);
     }
     @JavascriptInterface public void unlink() {
         if (open()) pref.edit().putString("key","").putString("ip","").commit();
@@ -82,7 +86,7 @@ public final class Panel implements Runnable {
     }
     @JavascriptInterface public boolean enable(boolean value) {
         if (!open()) return false;
-        if (!value) return pref.edit().putBoolean("consent",false).putString("rx","").putBoolean("vpn",false).commit();
+        if (!value) return Link.reset(pref,false,false) && pref.edit().putBoolean("consent",false).commit();
         return pref.edit().putBoolean("consent",true).commit();
     }
     @JavascriptInterface public void settings() {

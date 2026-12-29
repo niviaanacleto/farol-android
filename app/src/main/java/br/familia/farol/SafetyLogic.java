@@ -10,8 +10,23 @@ final class SafetyLogic {
     boolean outside, lost, disconnected;
     int falls, exits, gaps, requests, replies, calls;
     String last = "";
-    SafetyLogic(long now) { start = now; }
-    int left(long now) { return (int)Math.max(0L, 3600000L - (now - start)); }
+    private final int duration;
+    private boolean low;
+    int warnings;
+    SafetyLogic(long now) { this(now,60); }
+    SafetyLogic(long now,int minutes) {
+        if (minutes<0 || minutes>1440) throw new IllegalArgumentException();
+        start=now;
+        duration=minutes*60000;
+    }
+    boolean lowBattery(int value) {
+        if (value>=25) low=false;
+        if (low || value<0 || value>20) return false;
+        low=true;
+        warnings++;
+        return true;
+    }
+    int left(long now) { return duration==0 ? Integer.MAX_VALUE : (int)Math.max(0L, duration - (now - start)); }
     int until(long now) { return (int)Math.max(0L, deadline - now); }
 
     // Hipótese experimental: pouca aceleração, impacto e repouso do aparelho.
@@ -102,7 +117,7 @@ final class SafetyLogic {
         return back ? "Conexão restabelecida." : "";
     }
     String packet(long now, String coords, int battery, boolean sensor, int radius) {
-        int age = fix < 0 ? -1 : (int)(now - fix);
+        int age = fix < 0 ? -1 : (int)Math.min(120000L,now - fix);
         return "S3|" + calls + "|" + falls + "|" + exits + "|" + gaps + "|" + replies
             + "|" + requests + "|" + (lost ? "lost" : fix < 0 ? "wait" : "ok")
             + "|" + age + "|" + (lost || age < 0 || age >= 120000 ? "" : coords)
@@ -111,16 +126,17 @@ final class SafetyLogic {
     }
     static String[] unpack(String text) {
         String[] a = text.split("\\|", -1);
-        if (a.length != 15 || !a[0].equals("S3")) return null;
+        if ((a.length != 15 && a.length != 18) || !a[0].equals("S3")) return null;
         for (int i = 1; i <= 6; i++) if (!a[i].matches("[0-9]{1,8}")) return null;
-        if (!a[7].matches("lost|wait|ok") || !a[8].matches("-?[0-9]{1,8}")
+        if (!a[7].matches("lost|wait|ok") || !a[8].matches("-?[0-9]{1,9}")
             || !(a[9].isEmpty() || a[9].matches("-?[0-9.]{1,24},-?[0-9.]{1,24},[0-9]{1,3}"))
-            || !a[10].matches("-?[0-9]{1,3}") || !a[11].matches("[0-9]{1,7}")
+            || !a[10].matches("-?[0-9]{1,3}") || !a[11].matches("[0-9]{1,8}|2147483647")
             || !a[12].matches("yes|no") || !a[13].matches("in|out|off")
             || !a[14].matches("0|150|300|500|1000")) return null;
+        if (a.length==18 && (!a[15].matches("[0-9]{1,8}") || !a[16].matches("0|[io][012]") || !a[17].matches("[0-9]{1,8}"))) return null;
         return a;
     }
     static boolean changed(String[] old, String[] next, int field) {
-        return !next[field].equals(old == null ? "0" : old[field]);
+        return !next[field].equals(old == null || field>=old.length ? "0" : old[field]);
     }
 }

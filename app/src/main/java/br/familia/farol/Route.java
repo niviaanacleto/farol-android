@@ -60,7 +60,7 @@ final class Route {
             if (Integer.parseInt(s)>255 || (s.length()>1 && s.startsWith("0"))) return null;
         }
         InetAddress a = InetAddress.getByName(ip);
-        if (!ip.equals(a.getHostAddress()) || !accept(a, overlay(ip))) return null;
+        if (!ip.equals(a.getHostAddress()) || !accept(a, false)) return null;
         return a;
     }
 }

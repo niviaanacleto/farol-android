@@ -15,10 +15,10 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
-/** Somente entre endereços IPv4 privados. O responsável emparelha fisicamente os aparelhos.
- * O receptor nunca transmite histórico, imagens, identificadores de conta ou o PIN. */
+/** Wi-Fi local ou comunicação autenticada por HTTPS. Não há troca automática de modo. */
 final class Link implements Runnable {
 
+    private static final java.util.concurrent.locks.ReentrantLock EDIT = new java.util.concurrent.locks.ReentrantLock();
     private final SharedPreferences p;
     private volatile boolean running = true;
     private final Context host;
@@ -45,16 +45,28 @@ final class Link implements Runnable {
             "\n" + pref.getInt("age",Policy.DEFAULT_AGE) + "\n" + pref.getString("w", "");
     }
     static boolean save(SharedPreferences pref, String text) {
-        String[] a = text.split("\n", 4);
-        if (a.length != 4 || !Policy.valid(a[0]) || !Policy.validTime(a[1]) 
-                || !a[2].matches("[1-9]|1[0-8]") || a[3].length() > 3000)
-            return false;
-        return pref.edit().putString("rev",fresh(12)).putString("m",a[0]).putString("hours",a[1]).putInt("age",Integer.parseInt(a[2])).putString("w",a[3]).commit();
+        EDIT.lock();
+        try {
+            String[] a = text.split("\n", 4);
+            if (a.length != 4 || !Policy.valid(a[0]) || !Policy.validTime(a[1]) 
+                    || !a[2].matches("[1-9]|1[0-8]") || a[3].length() > 3000)
+                return false;
+            return pref.edit().putString("rev",fresh(12)).putString("m",a[0]).putString("hours",a[1]).putInt("age",Integer.parseInt(a[2])).putString("w",a[3]).commit();
+        } finally { EDIT.unlock(); }
     }
-    private boolean on() { return running && p.getBoolean("consent",false) && !p.getString("rx","").isEmpty(); }
+    static boolean reset(SharedPreferences p,boolean start,boolean online) {
+        EDIT.lock();
+        try {
+            return p.edit().putBoolean("online",start && online).putBoolean("vpn",false)
+                .putString("rx",start ? fresh(16) : "").commit();
+        } finally { EDIT.unlock(); }
+    }
+    private final Relay relay = new Relay();
+    private boolean online() { return p.getBoolean("online",false); }
+    private boolean on() { return running && !p.getBoolean("vpn",false) && p.getBoolean("consent",false) && !p.getString("rx","").isEmpty(); }
     private void handle(Socket s) throws Exception {
-        boolean vpn = p.getBoolean("vpn",false);
-        if (!on() || !Route.accept(s.getInetAddress(), vpn) || !s.getLocalAddress().equals(endpoint())) return;
+        if (online()) return;
+        if (!on() || !Route.accept(s.getInetAddress(),false) || !s.getLocalAddress().equals(endpoint())) return;
         s.setSoTimeout(5000);
         String key=p.getString("rx",""), nonce=fresh(20);
         DataOutputStream out=new DataOutputStream(s.getOutputStream());
@@ -63,28 +75,44 @@ final class Link implements Runnable {
         if (msg.length()>18000) return;
         String req=crypt(msg,key,"Farol-1-request/"+nonce,false);
         if (!on() || !key.equals(p.getString("rx","")) || !s.getLocalAddress().equals(endpoint())) return;
-        String result="";
-        if ("read".equals(req)) result=rules(p);
-        if (req.startsWith("change\n")) {
-            int cut=req.indexOf('\n',7);
-            if (cut>7) {
-                String version=req.substring(7,cut);
-                if (!version.equals(p.getString("rev","initial"))) result="stale";
-                else if (save(p, req.substring(cut+1))) result="ok\n"+p.getString("rev","initial");
+        String result = respond(p,key,req,false);
+        if (!result.isEmpty() && on() && !online()) out.writeUTF(crypt(result,key,"Farol-1-reply/"+nonce+"/"+msg,true));
+    }
+    static String respond(SharedPreferences p,String key,String req,boolean network) {
+        EDIT.lock();
+        try {
+            if (!p.getBoolean("consent",false) || p.getBoolean("vpn",false) || key.isEmpty() ||
+                network!=p.getBoolean("online",false) || !key.equals(p.getString("rx",""))) return "";
+            String result="";
+            if (req.startsWith("change\n")) {
+                int cut=req.indexOf('\n',7);
+                if (cut>7) {
+                    String version=req.substring(7,cut);
+                    if (!version.equals(p.getString("rev","initial"))) result="stale";
+                    else if (save(p, req.substring(cut+1))) result="ok\n"+p.getString("rev","initial");
+                }
             }
-        }
-        if ("snapshot".equals(req)) result=p.getString("rev","initial")+"\n"+rules(p);
-        if (!vpn && req.startsWith("write\n") && save(p,req.substring(6))) result="ok";
-        out.writeUTF(crypt(result,key,"Farol-1-reply/"+nonce+"/"+msg,true));
+            if ("snapshot".equals(req)) result=p.getString("rev","initial")+"\n"+rules(p);
+            return result;
+        } finally { EDIT.unlock(); }
+    }
+    private void deliver() throws Exception {
+        String key = p.getString("rx","");
+        String[] q = relay.receive(key,"rules");
+        if (q==null || !on() || !online() || q[1].length()>3100) return;
+        String reply = respond(p,key,q[1],true);
+        if (!reply.isEmpty() && on() && online() && key.equals(p.getString("rx","")))
+            Relay.reply(key,"rules",q[0],reply);
     }
     private InetAddress endpoint() {
-        return Route.local(host, p.getBoolean("vpn", false));
+        return online() ? null : Route.local(host,false);
     }
     @Override public void run() {
         while (running) {
             ServerSocket server=null;
             try {
-                if (on()) {
+                if (on() && online()) deliver();
+                else if (on()) {
                     InetAddress here=endpoint();
                     if (here!=null) {
                         server=new ServerSocket(41917,3,here);
@@ -99,16 +127,18 @@ final class Link implements Runnable {
             } catch(Exception ignored) {}
             try {
                 if (server!=null) server.close();
-                Thread.sleep(1800L);
+                Thread.sleep(on() && online() ? 8000L : 1800L);
             } catch(Exception ignored) {}
         }
     }
     static String send(Context host,String ip,String key,String req) {
+        if (Relay.online(ip) && key!=null && key.matches("[a-zA-Z0-9_-]{22}")) return Relay.ask(key,"rules",req);
         return exchange(host,ip,key,req,41917);
     }
     static String exchange(Context host,String ip,String key,String req,int port) {
         if (key==null || !key.matches("[a-zA-Z0-9_-]{22}")) return "";
         String result="";
+        if (Route.overlay(ip)) return "";
         Socket s=new Socket();
         try {
             InetAddress dst=Route.target(ip);
