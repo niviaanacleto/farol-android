@@ -64,7 +64,7 @@ code{font-size:16px;overflow-wrap:anywhere;user-select:text} .grid{display:grid;
 .sosTop .kicker{color:#baf7df}.sosTop p{color:#ebf6fa;margin:0;font-size:14px}
 .need{background:white;border:1px solid #dce8e5;border-radius:20px;padding:16px;margin:8px 0 16px}.need .rescue{background:#b43327;min-height:62px;font-size:21px}
 .need .space{color:#0d635a}.need small{margin-top:7px}.stats .row{padding-block:10px}.stats b{color:#12645e}.need .notice{margin-bottom:5px}#session .box>small{margin-top:8px}
-[hidden]{display:none!important} code{overflow-wrap:anywhere;letter-spacing:.02em}</style>
+[hidden]{display:none!important} code{overflow-wrap:anywhere;letter-spacing:.02em}#updates .installed{margin:8px 0;font-size:14px}#updates .notice small{color:inherit;display:block;margin-top:6px}#updates .row{width:100%;margin:10px 0;padding:12px 0}#updates .badge{white-space:nowrap;font-size:12px}</style>
 <body>
 <div id="shell"><div class="preview" id="sample" hidden>Prévia 0.4 • Todos os dados e avisos são simulados</div><header><div class="brand"><svg width="34" height="38" viewBox="0 0 34 38"><path fill="#16786b" d="M17 0 27 7H7zM8 16H26V19H8zM12 20H22L26 35H8Z"/><path fill="#f2a641" d="M12 8H22V14H12zM10 9 1 6V16L10 13ZM24 9 33 6V16L24 13Z"/><path fill="#fff" d="M10 26L24 23V27L10 30Z"/><path d="M2 34Q9 31 17 34T32 34" stroke="#112e43" fill="none" stroke-width="3"/></svg>Farol</div><div id="lock"></div></header><div id="target"></div><main id="main"></main><nav id="nav" hidden></nav></div><div role="status" id="toast"></div>
 <div id="sending" role="status" hidden><div class="box"><h3>Conectando ao outro celular…</h3><small>Aguarde a confirmação das regras.</small></div></div><script>
@@ -211,7 +211,50 @@ function persist(before){
  })
 }
 function tile(i,name,hint,action){return '<button class="row" onclick="'+action+'"><span class="icon">'+ico(i)+'</span><span class="grow"><strong>'+name+'</strong><small>'+hint+'</small></span>'+ico(6)+'</button>'}
+let updateTimer=null
+function updatesHalt(){
+ if(updateTimer!==null)clearTimeout(updateTimer)
+ updateTimer=null
+}
+function checkFarol(manual){
+ if(!open||demo||remote)return
+ const sent=B.checkUpdates(manual)
+ refreshUpdates()
+ if(manual&&!sent)notice('Aguarde alguns segundos para verificar de novo.')
+}
+function toggleUpdates(){
+ if(!open||demo||remote)return
+ B.automaticUpdates(B.updateStatus().split('\n')[4]!=='true')
+ refreshUpdates()
+}
+function updateBox(a){
+ const [version,state,next,at,on]=a
+ const enabled=on==='true',busy=state==='busy',available=state==='new'
+ const title=busy?'Verificando…':available?'Nova versão disponível':state==='ok'?'Nenhuma versão mais recente':state==='error'?'Não foi possível verificar':'Verificação pendente'
+ const date=+at>0?new Date(+at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):''
+ return '<div class="box"><div class="space"><h3>Atualizações</h3><span class="badge">Neste celular</span></div>'+
+  '<p class="installed">Versão instalada · '+esc(version||'indisponível')+'</p>'+
+  '<div role="status" class="notice '+(available||state==='ok'?'ok':'')+'"><b>'+title+'</b>'+
+  (available?'<br>Farol '+esc(next)+' para Android. Abra a versão no GitHub e escolha o APK. Ao instalar, toque em Atualizar.':'')+
+  (state==='error'?'<br>Confira a internet ou tente mais tarde. As regras salvas continuam valendo.':'')+
+  (date?'<small>Última consulta concluída em '+esc(date)+'</small>':'')+'</div>'+
+  (available?'<button class="wide" onclick="B.showRelease()">Ver versão no GitHub '+ico(6)+'</button>':'')+
+  '<button class="wide mint" '+(busy?'disabled':'')+' onclick="checkFarol(true)">'+(busy?'Consultando o GitHub…':'Verificar agora')+'</button>'+
+  '<button class="row" role="switch" aria-checked="'+enabled+'" onclick="toggleUpdates()"><span class="grow"><strong>Verificação automática</strong><small>'+(enabled?'Ao abrir o painel com o PIN, uma vez por dia.':'Desligada. Use Verificar agora quando quiser.')+'</small></span><span class="sw"></span></button>'+
+  '<small>O Farol consulta as versões públicas no GitHub, incluindo prévias neste canal de testes. Não envia seu PIN, regras ou localização. Você decide quando baixar e instalar.</small></div>'
+}
+function refreshUpdates(){
+ updatesHalt()
+ if(!open||demo||remote||!(page===0||page===4))return
+ let data=B.updateStatus().split('\n')
+ if(data.length!==5)return
+ const slot=$('updates'),banner=$('newVersion')
+ if(page===4&&slot)slot.innerHTML=updateBox(data)
+ if(page===0&&banner)banner.innerHTML=data[1]==='new'?'<button class="wide mint" onclick="show(4)">Farol '+esc(data[2])+' disponível · Ver atualização '+ico(6)+'</button>':''
+ if(data[1]==='busy')updateTimer=setTimeout(refreshUpdates,800)
+}
 function gate(change=false){
+ updatesHalt()
  open=false;$('nav').hidden=true;$('lock').innerHTML='';$('target').innerHTML=''
  let create=!B.created(),twice=create||change
  main.innerHTML=(!create&&!change?'<div id="quickSOS"></div>':'')+'<div class="hero">'+sea+'<div class="kicker">Proteção familiar</div><h1>'+(create?'Boas-vindas<br>ao Farol':change?'Alterar PIN':'Área da família')+'</h1><p>'+(create?'Você escolhe os limites para assistir, jogar e conversar.':'Use o PIN de responsável deste aparelho.')+'</p></div><div class="box"><h3>'+(create?'Crie o PIN de responsável':change?'Escolha o novo PIN':'Digite seu PIN')+'</h3><small>Use seis números. Mantenha o PIN só com os responsáveis. Não há recuperação por e-mail.</small><label for="pin">PIN</label><input type="password" inputmode="numeric" maxlength="6" class="pin" autocomplete="off" id="pin">'+(twice?'<label for="repeat">Repita o PIN</label><input type="password" inputmode="numeric" maxlength="6" class="pin" autocomplete="off" id="repeat">':'')+'<div role="alert" class="err" id="err"></div><button class="wide" id="enter">'+(twice?'Salvar PIN':'Entrar')+'</button></div><small>Os limites só funcionam no aparelho da criança após a ativação. O PIN protege o painel. As configurações do Android continuam acessíveis.</small>'
@@ -220,7 +263,7 @@ function gate(change=false){
  main.onkeydown=e=>{if(e.key==='Enter'&&$('enter'))$('enter').click()}
  window.scrollTo(0,0)
 }
-function start(n=0){channel=connection=rev='';remote=false;ip=key='';let s=demo?mock:B.read();if(!s){gate();return}open=true;parse(s);show(n)}
+function start(n=0){channel=connection=rev='';remote=false;ip=key='';let s=demo?mock:B.read();if(!s){gate();return}open=true;parse(s);if(!demo)B.checkUpdates(false);show(n)}
 function resetPanel(){if(demo)return;clearInterval(task);task=null;$('sending').hidden=true;$('shell').inert=false;channel=connection=rev='';B.lock();ip=key='';items=[];mode=[];remote=false;gate()}
 function refreshPanel(){if(!demo&&!open)gate()}
 function show(n,scroll=true){
@@ -233,6 +276,7 @@ function show(n,scroll=true){
  $('nav').innerHTML=topics.map((t,i)=>'<button class="'+(n===i||n===5&&i===1||n>=6&&i===4?'sel':'')+'" onclick="show('+i+')">'+ico(i)+t+'</button>').join('')
  main.innerHTML=[home,media,titles,chat,family,schedule,guide,connect,activate,safetyPage][n]();if(n===9)renderSOS()
  if(n===8&&!demo){const v=B.pairing().split('\n');qrShow(v[1],'R')}
+ refreshUpdates()
  window.scrollTo(0,scroll?0:y)
 }
 function ageBox(){
@@ -247,7 +291,7 @@ function home(){
  let status=demo?'Simulação local':remote?'Regras do aparelho vinculado':B.connected()&&B.consent()?'Serviço conectado neste celular':'Proteção local desligada'
  return '<section class="hero">'+sea+'<div class="kicker">'+status+'</div><h1>Filtro de<br>idade '+age+'+</h1><p>Vale para as classificações visíveis nos apps em modo Filtrar.</p><button class="gold" onclick="show(2)">Bloquear título '+ico(6)+'</button></section>'+
  (!demo&&!remote&&(!B.connected()||!B.consent())?'<button class="wide mint" onclick="show(4)">Configurar os celulares</button>':'')+
- safetyLink()+ageBox()+'<h2>Limites da família</h2><div class="card">'+tile(1,'Streaming, animes e jogos',num+' com filtro • '+all+(all===1?' bloqueado':' bloqueados'),'show(1)')+tile(2,'Títulos bloqueados',items.length?items.length+' na sua lista':'Adicione séries, vídeos ou jogos','show(2)')+tile(7,'Horário de pausa',hours==='-'?'Sem horário definido':hours.replace('-',' até '),'show(5)')+tile(3,'Conversas',chat+' de 4 grupos bloqueados','show(3)')+'</div>'+
+ safetyLink()+'<div id="newVersion"></div>'+ageBox()+'<h2>Limites da família</h2><div class="card">'+tile(1,'Streaming, animes e jogos',num+' com filtro • '+all+(all===1?' bloqueado':' bloqueados'),'show(1)')+tile(2,'Títulos bloqueados',items.length?items.length+' na sua lista':'Adicione séries, vídeos ou jogos','show(2)')+tile(7,'Horário de pausa',hours==='-'?'Sem horário definido':hours.replace('-',' até '),'show(5)')+tile(3,'Conversas',chat+' de 4 grupos bloqueados','show(3)')+'</div>'+
  '<div class="notice"><b>O filtro depende da tela.</b> Uma classificação ausente ou em imagem pode passar. Uma sugestão na tela também pode acionar o bloqueio.</div><div class="card">'+tile(10,'Controles das plataformas','Netflix, Prime Video, YouTube e Roblox','show(6)')+'</div>'
 }
 function media(){return '<h1>Vídeos e jogos</h1>'+ageBox()+'<p>Escolha como o Farol deve agir em cada aplicativo.</p><div class="notice ok"><b>Filtrar</b> procura indicações de '+age+'+ e títulos da lista. <b>Bloquear</b> limita todo o app. <b>Liberar</b> desativa as regras, inclusive a pausa.</div>'+
@@ -265,7 +309,7 @@ function schedule(){let v=hours==='-'?['21:00','07:00']:hours.split('-');return 
 function saveHours(off=false){let a=$('from').value,b=$('until').value;if(!off&&(!a||!b||a===b))return notice('Escolha dois horários diferentes.');let old=serial();hours=off?'-':a+'-'+b;persist(old)}
 function family(){
  if(remote)return '<h1>Celular vinculado</h1><p>As alterações serão enviadas por '+connection+'. O outro celular precisa manter o serviço ativo.</p><div class="card">'+tile(9,'Atualizar regras','Ler novamente do aparelho vinculado','pair(true)')+tile(4,'Voltar ao meu aparelho','Editar configurações locais','start(4)')+tile(10,'Guia das plataformas','Restrições que precisam da sua conta','show(6)')+'</div>'
- return safetyLink()+'<h1>Configurar a família</h1><p>Instale o Farol nos dois Androids para administrar pela internet ou pela rede Wi-Fi local, sem outro aplicativo. Para uso em um só aparelho, configure o celular da criança.</p><div class="card">'+tile(5,'Este é o celular da criança',demo?'Ver como ativar':B.connected()&&B.consent()?'Serviço conectado • Gerenciar':'Ativar os limites e gerar um código','show(8)')+tile(9,'Este é meu celular','Gerenciar à distância ou pelo Wi-Fi','show(7)')+'</div><h2>Orientações</h2><div class="card">'+tile(10,'Controles das plataformas','Complete a proteção na conta de cada serviço','show(6)')+(demo?'':tile(5,'Trocar o PIN local','Escolher seis novos números','gate(true)'))+'</div><div class="box"><h3>O que fica privado</h3><small>O Farol não guarda histórico de vídeos, conversas nem capturas de tela. O vínculo opcional permite consultar e editar as regras por uma conexão criptografada. Quem tiver o código e acesso à rede privada poderá alterar as regras. Não compartilhe o código ou o endereço em relatos de teste.</small></div><small>Farol · Versão experimental 0.3.0-alpha.1 para Android</small>'
+ return safetyLink()+'<h1>Configurar a família</h1><p>Instale o Farol nos dois Androids para administrar pela internet ou pela rede Wi-Fi local, sem outro aplicativo. Para uso em um só aparelho, configure o celular da criança.</p><div class="card">'+tile(5,'Este é o celular da criança',demo?'Ver como ativar':B.connected()&&B.consent()?'Serviço conectado • Gerenciar':'Ativar os limites e gerar um código','show(8)')+tile(9,'Este é meu celular','Gerenciar à distância ou pelo Wi-Fi','show(7)')+'</div><div id="updates"></div><h2>Orientações</h2><div class="card">'+tile(10,'Controles das plataformas','Complete a proteção na conta de cada serviço','show(6)')+(demo?'':tile(5,'Trocar o PIN local','Escolher seis novos números','gate(true)'))+'</div><div class="box"><h3>O que fica privado</h3><small>O Farol não guarda histórico de vídeos, conversas nem capturas de tela. O vínculo opcional permite consultar e editar as regras por uma conexão criptografada. Quem tiver o código e acesso à rede correspondente poderá alterar as regras. Não compartilhe o código ou o endereço em relatos de teste.</small></div>'
 }
 function modes(){
  return '<div class="tabs" aria-label="Tipo de conexão"><button aria-pressed="'+(channel==='internet')+'" onclick="channel=\'internet\';show(page,false)">Internet</button><button aria-pressed="'+(channel==='wifi')+'" onclick="channel=\'wifi\';show(page,false)">Wi-Fi local</button></div>'
