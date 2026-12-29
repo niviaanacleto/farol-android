@@ -2,9 +2,9 @@
 
 Controle familiar para vídeos, séries, animes, jogos e conversas. O responsável pode ajustar as regras no próprio celular da criança ou em outro Android pelo Wi-Fi local ou pela internet usando apenas o Farol.
 
-**0.4.0-alpha.1 · versão experimental.** Ainda não validada em celulares reais. Para os primeiros testes, use aparelhos de adultos, perfis de teste e conteúdo adequado. Mantenha os controles parentais das plataformas.
+**0.4.0-alpha.2 · versão experimental.** Ainda não validada em celulares reais. Para os primeiros testes, use aparelhos de adultos, perfis de teste e conteúdo adequado. Mantenha os controles parentais das plataformas.
 
-[Site do Farol](https://farol.amevuri.com.br/) · [Baixar a versão de teste](https://github.com/niviaanacleto/farol-android/releases/tag/v0.4.0-alpha.1) · [Como contribuir](CONTRIBUTING.md) · [Enviar uma sugestão](https://github.com/niviaanacleto/farol-android/issues/new) · [Privacidade e segurança](SECURITY.md)
+[Site do Farol](https://farol.amevuri.com.br/) · [Baixar a versão de teste](https://github.com/niviaanacleto/farol-android/releases/tag/v0.4.0-alpha.2) · [Como contribuir](CONTRIBUTING.md) · [Enviar uma sugestão](https://github.com/niviaanacleto/farol-android/issues/new) · [Privacidade e segurança](SECURITY.md)
 
 ## O que o Farol faz
 
