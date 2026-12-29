@@ -64,15 +64,32 @@ code{font-size:16px;overflow-wrap:anywhere;user-select:text} .grid{display:grid;
 .sosTop .kicker{color:#baf7df}.sosTop p{color:#ebf6fa;margin:0;font-size:14px}
 .need{background:white;border:1px solid #dce8e5;border-radius:20px;padding:16px;margin:8px 0 16px}.need .rescue{background:#b43327;min-height:62px;font-size:21px}
 .need .space{color:#0d635a}.need small{margin-top:7px}.stats .row{padding-block:10px}.stats b{color:#12645e}.need .notice{margin-bottom:5px}#session .box>small{margin-top:8px}
-[hidden]{display:none!important} code{overflow-wrap:anywhere;letter-spacing:.02em}#updates .installed{margin:8px 0;font-size:14px}#updates .notice small{color:inherit;display:block;margin-top:6px}#updates .row{width:100%;margin:10px 0;padding:12px 0}#updates .badge{white-space:nowrap;font-size:12px}</style>
+[hidden]{display:none!important} code{overflow-wrap:anywhere;letter-spacing:.02em}#updates .installed{margin:8px 0;font-size:14px}#updates .notice small{color:inherit;display:block;margin-top:6px}#updates .row{width:100%;margin:10px 0;padding:12px 0}#updates .badge{white-space:nowrap;font-size:12px} 
+.inviteCard{background:linear-gradient(136deg,#103247,#105448);border-radius:22px;margin:14px 0 12px;padding:18px;color:#fff}
+.inviteCard h2,.inviteCard h3{margin:0;color:white}.inviteCard p,.inviteCard small{color:#d4e8e6}.inviteCard p{margin:4px 0}
+.linkStep{color:#08695e;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1.1px;display:block;margin:13px 0 5px}
+.inviteCard .linkStep{color:#afe6d9;margin-top:0}.inviteCard hr{margin:19px 0 15px;border:0;border-top:1px solid #ffffff40}
+button.sun,button.capture{min-height:52px;font-size:16px;font-weight:750;background:#ffcf87;color:#112e43;gap:10px}
+button.capture{background:#087165;color:#fff}.inviteCard button.capture{background:white;color:#112e43}
+.scanGlyph{flex-shrink:0;width:23px;height:23px;display:block}.guideRows{padding:0;list-style:none;counter-reset:steps}
+.guideRows li{display:flex;gap:10px;margin:13px 0;line-height:1.43;color:#355165}.guideRows li:before{counter-increment:steps;content:counter(steps);display:grid;place-items:center;border-radius:50%;background:#dbf3eb;color:#08584f;font-weight:750;flex:none;width:25px;height:25px}
+.joinProblem:not(:empty){background:#fff0db;border-left:4px solid #dc7629;padding:14px;margin:12px 0;color:#66390b;border-radius:8px;line-height:1.5}
+.joinProblem.good:not(:empty){background:#dff4ef;border-color:#087165;color:#125b50}
+.joinSecret{font:600 16px/1.6 monospace;overflow-wrap:anywhere;letter-spacing:.2px}
+#secret{font:16px monospace;letter-spacing:.15px}.countChip{white-space:nowrap;padding:5px 10px;border-radius:999px;background:#dff2ed;color:#08584f;font-weight:800}
+.inviteMark{margin:12px 0;text-align:center}.inviteMark canvas{max-width:100%;width:218px;height:auto;display:block;margin:6px auto;background:#fff;border-radius:9px}
+.linkReturn{display:inline-flex;min-height:42px;color:#096456;background:transparent;padding:8px 0;text-decoration:underline}
+.proofNumber{font:bold clamp(28px,9vw,42px) monospace;letter-spacing:.17em;text-align:center;display:block;border-radius:14px;background:#e3f5ef;color:#0a504e;padding:16px 0;margin:14px 0}
+
+</style>
 <body>
 <div id="shell"><div class="preview" id="sample" hidden>Prévia 0.5 • Todos os dados e avisos são simulados</div><header><div class="brand"><svg width="34" height="38" viewBox="0 0 34 38"><path fill="#16786b" d="M17 0 27 7H7zM8 16H26V19H8zM12 20H22L26 35H8Z"/><path fill="#f2a641" d="M12 8H22V14H12zM10 9 1 6V16L10 13ZM24 9 33 6V16L24 13Z"/><path fill="#fff" d="M10 26L24 23V27L10 30Z"/><path d="M2 34Q9 31 17 34T32 34" stroke="#112e43" fill="none" stroke-width="3"/></svg>Farol</div><div id="lock"></div></header><div id="target"></div><main id="main"></main><nav id="nav" hidden></nav></div><div role="status" id="toast"></div>
-<div id="sending" role="status" hidden><div class="box"><h3>Conectando ao outro celular…</h3><small>Aguarde a confirmação das regras.</small></div></div><script>
+<div id="sending" role="status" hidden><div class="box"><h3>Conectando ao outro celular…</h3><small id="pendingStep">Mantenha os dois celulares abertos.</small></div></div><script>
 'use strict'
 // QR versão 2-L para o texto curto F4R ou F4S e 22 caracteres de pareamento.
 function farolQR(secret, kind) {
   if (!/^[A-Za-z0-9_-]{22}$/.test(secret) || !/^[RS]$/.test(kind)) throw Error('Vínculo inválido');
-  const bytes = 'F4'+kind+':'+secret;
+  const bytes = (kind==='R'&&channel==='wifi'?'F5W:':'F4'+kind+':')+secret;
   const stream = [];
   function push(n,bits) { while(bits--) stream.push((n>>>bits)&1); }
   push(4,4); push(bytes.length,8);
@@ -181,13 +198,14 @@ function serial(){return [mode.join(''),hours,age,items.map(a=>a.join('|')).join
 function transfer(address,code,command,done){
  if(task!==null||!open)return
  if(!B.request(address,code,command)){done('');return}
+ $('pendingStep').textContent=command.startsWith('join')?'Solicitando acesso. Mantenha o convite aberto no outro celular. Pode levar até 45 segundos.':'Aguardando resposta. Mantenha os dois celulares abertos.'
  $('sending').hidden=false
  $('shell').inert=true
- let until=Date.now()+(address==='internet'?40000:16500)
+ let until=Date.now()+(address==='internet'?45000:16500)
  task=setInterval(()=>{
    let reply=B.answer()
    if(reply==='waiting' && Date.now()<until)return
-   if(reply==='waiting'){B.cancel();reply=''}
+   if(reply==='waiting'){B.cancel();reply=address==='internet'?'!timeout':'!wifi'}
    clearInterval(task);task=null
    $('sending').hidden=true
    $('shell').inert=false
@@ -256,22 +274,24 @@ function refreshUpdates(){
 }
 function gate(change=false){
  updatesHalt()
- applicant=null;viewer=false;open=false;$('nav').hidden=true;$('lock').innerHTML='';$('target').innerHTML=''
+ clearJoin();deviceWatch='';applicant=null;viewer=false;open=false;$('nav').hidden=true;$('lock').innerHTML='';$('target').innerHTML=''
  if(!B.available()){main.innerHTML='<div class="box"><h1>Dados protegidos indisponíveis</h1><p>O Farol não conseguiu abrir os dados. Feche e reabra o app. Confira o armazenamento e evite desinstalar ou apagar os dados. Confira também se as regras estão ativas.</p></div>';return}
  let create=!B.created(),twice=create||change
  main.innerHTML=(!create&&!change?'<div id="quickSOS"></div>':'')+'<div class="hero">'+sea+'<div class="kicker">Proteção familiar</div><h1>'+(create?'Boas-vindas<br>ao Farol':change?'Alterar PIN':'Área da família')+'</h1><p>'+(create?'Você escolhe os limites para assistir, jogar e conversar.':'Use o PIN de responsável deste aparelho.')+'</p></div><div class="box"><h3>'+(create?'Crie o PIN de responsável':change?'Escolha o novo PIN':'Digite seu PIN')+'</h3><small>Use seis números. Mantenha o PIN só com os responsáveis. Não há recuperação por e-mail.</small><label for="pin">PIN</label><input type="password" inputmode="numeric" maxlength="6" class="pin" autocomplete="off" id="pin">'+(twice?'<label for="repeat">Repita o PIN</label><input type="password" inputmode="numeric" maxlength="6" class="pin" autocomplete="off" id="repeat">':'')+'<div role="alert" class="err" id="err"></div><button class="wide" id="enter">'+(twice?'Salvar PIN':'Entrar')+'</button></div><small>Os limites só funcionam no aparelho da criança após a ativação. O PIN protege o painel. As configurações do Android continuam acessíveis.</small>'
+ if(!twice&&B.hasScan())$('err').textContent='Desbloqueie o painel para voltar ao convite.'
  if(!twice&&B.canUnlock())$('enter').insertAdjacentHTML('afterend',actionsButton('Entrar com biometria',"requestBio('unlock')",'mint'))
  renderSOS();$('enter').onclick=()=>{let p=$('pin').value;if(twice&&p!==$('repeat').value){$('err').textContent='Os números não coincidem.';return}
  let msg=B.enter(p,change);$('pin').value='';if(twice)$('repeat').value='';if(msg){$('err').textContent=msg;return}start(sessionTarget||S.view().startsWith("parent")||S.view().startsWith("child")?9:create?4:0)}
  main.onkeydown=e=>{if(e.key==='Enter'&&$('enter'))$('enter').click()}
  window.scrollTo(0,0)
 }
-function start(n=0){applicant=null;viewer=false;channel=connection=rev='';remote=false;ip=key='';let s=demo?mock:B.read();if(!s){gate();return}open=true;parse(s);if(!demo)B.checkUpdates(false);show(n)}
+function start(n=0){applicant=null;viewer=false;channel=connection=rev='';remote=false;ip=key='';let s=demo?mock:B.read();if(!s){gate();return}open=true;parse(s);if(!demo)B.checkUpdates(false);if(applyScan())show(7,true,true);else show(n)}
 function resetPanel(){if(demo)return;clearInterval(task);task=null;$('sending').hidden=true;$('shell').inert=false;channel=connection=rev='';B.lock();ip=key='';items=[];mode=[];remote=false;gate()}
 function refreshPanel(){if(!demo&&!open)gate()}
-function show(n,scroll=true){
+function show(n,scroll=true,keep=false){
  if(!open || task!==null)return
- if(n!==page)channel=""
+ if(n!==page&&!keep)channel=""
+ if(page===7&&n!==7)clearJoin()
  page=n;let y=window.scrollY
  $('lock').innerHTML=demo?'<span class="badge">Responsável</span>':'<button class="plain" onclick="resetPanel()">'+ico(5)+' Fechar painel</button>'
  $('target').innerHTML=remote?'<button class="mint" onclick="start(4)">'+ico(9)+' '+(viewer?'Somente leitura · ':'Vinculado por ')+connection+' • Voltar ao meu</button>':''
@@ -312,25 +332,111 @@ function schedule(){let v=hours==='-'?['21:00','07:00']:hours.split('-');return 
 function saveHours(off=false){let a=$('from').value,b=$('until').value;if(!off&&(!a||!b||a===b))return notice('Escolha dois horários diferentes.');let old=serial();hours=off?'-':a+'-'+b;persist(old)}
 function family(){
  if(remote)return '<h1>Celular vinculado</h1><p>'+(viewer?'Você pode apenas consultar as regras.':'As alterações serão enviadas por '+connection+'.')+' O outro celular precisa manter o serviço ativo.</p><div class="card">'+tile(9,'Atualizar regras','Ler novamente do aparelho vinculado','pair(true)')+tile(4,'Voltar ao meu aparelho','Editar configurações locais','start(4)')+tile(10,'Guia das plataformas','Restrições que precisam da sua conta','show(6)')+'</div>'
- return safetyLink()+'<h1>Configurar a família</h1><p>Instale o Farol nos dois Androids para administrar pela internet ou pela rede Wi-Fi local, sem outro aplicativo. Para uso em um só aparelho, configure o celular da criança.</p><div class="card">'+tile(5,'Este é o celular da criança',demo?'Ver como ativar':B.connected()&&B.consent()?'Serviço conectado • Gerenciar':'Ativar os limites e gerar um código','show(8)')+tile(9,'Este é meu celular','Gerenciar à distância ou pelo Wi-Fi','show(7)')+'</div>'+privacySummary()+'<div id="updates"></div><h2>Orientações</h2><div class="card">'+tile(10,'Controles das plataformas','Complete a proteção na conta de cada serviço','show(6)')+(demo?'':tile(5,'Trocar o PIN local','Escolher seis novos números','gate(true)'))+'</div><div class="box"><h3>O que fica privado</h3><small>O Farol não guarda histórico de vídeos, conversas nem capturas de tela. O vínculo opcional permite consultar e editar as regras por uma conexão criptografada. Cada responsável precisa ser aprovado neste aparelho. Você escolhe quem pode editar. Não compartilhe o código ou o endereço em relatos de teste.</small></div>'
+ return familySetup()+safetyLink()+privacySummary()+'<div id="updates"></div><h2>Orientações</h2><div class="card">'+tile(10,'Controles das plataformas','Complete a proteção na conta de cada serviço','show(6)')+(demo?'':tile(5,'Trocar o PIN local','Escolher seis novos números','gate(true)'))+'</div><div class="box"><h3>O que fica privado</h3><small>O Farol não guarda histórico de vídeos, conversas nem capturas de tela. O vínculo opcional permite consultar e editar as regras por uma conexão criptografada. Cada responsável precisa ser aprovado neste aparelho. Você escolhe quem pode editar. Não compartilhe o código ou o endereço em relatos de teste.</small></div>'
+}
+function setMode(name){
+ if(page===7&&$('secret')){
+  storeJoin()
+  formCode=$('secret').value
+  scanMessage='';scanOK=false
+ }
+ channel=name;show(page,false)
 }
 function modes(){
- return '<div class="tabs" aria-label="Tipo de conexão"><button aria-pressed="'+(channel==='internet')+'" onclick="channel=\'internet\';show(page,false)">Internet</button><button aria-pressed="'+(channel==='wifi')+'" onclick="channel=\'wifi\';show(page,false)">Wi-Fi local</button></div>'
+ return '<div class="tabs" aria-label="Tipo de conexão"><button aria-pressed="'+(channel==='internet')+'" onclick="setMode(\'internet\')">Internet</button><button aria-pressed="'+(channel==='wifi')+'" onclick="setMode(\'wifi\')">Wi-Fi local</button></div>'
 }
-let applicant=null,viewer=false,deviceWatch='',removeTarget=''
+let applicant=null,viewer=false,deviceWatch=''
 function actionsButton(text,action,style='mint'){
  return '<button class="wide '+style+'" onclick="'+action+'">'+esc(text)+'</button>'
 }
+const scanGlyph='<svg class="scanGlyph" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M7 7h3v3H7zm7 0h3v3h-3zM7 14h3v3H7zm7 0v3h3m0-3h.1"/></svg>'
+function guideRows(steps){
+ return '<ol class="guideRows">'+steps.map(step=>'<li><div>'+step+'</div></li>').join('')+'</ol>'
+}
+function familySetup(){
+ const v=demo?[]:B.pairing().split('\n'), saved=!!v[3], live=Number(v[7])>0
+ return '<h1>Configurar aparelhos</h1><p>Comece no celular da criança. Use o segundo celular para aceitar o convite.</p>'+
+ '<div class="inviteCard"><span class="linkStep">1 · Celular da criança</span><h3>Este celular receberá os limites</h3><p>Ative a proteção e escolha quem pode consultar ou editar as regras.</p>'+
+ actionsButton(live?'Ver convite em andamento':'Gerar convite','show(8)','sun')+
+ '<hr><span class="linkStep">2 · Celular do responsável</span><h3>Você vai acompanhar as regras</h3><p>Use o convite mostrado no outro Farol.</p>'+
+ (saved||applicant?actionsButton(saved?'Ver vínculo salvo':'Continuar confirmação','show(7)','capture'):'<button class="wide capture" onclick="show(7)">'+scanGlyph+'Ler QR ou digitar código</button>')+'</div>'+
+ '<div class="box"><h3>Como conectar os dois celulares</h3>'+guideRows([
+ '<b>Na criança</b> · Toque em Gerar convite. Confira as permissões e deixe o QR na tela.',
+ '<b>No responsável</b> · Leia o QR ou digite o convite e toque em Solicitar acesso.',
+ '<b>Na criança</b> · Confira o nome e a permissão. Digite os seis números que aparecerem no celular do responsável e aprove.',
+ '<b>No responsável</b> · Toque em Concluir vínculo. Confira se aparece “Celular vinculado”.'
+ ])+'<small>Mantenha os dois painéis abertos. Para usar o Farol em um único celular, basta ativar a proteção nele.</small></div>'
+}
+let formName='',formAddr='',formCode='',scanMessage='',scanOK=false
+function clearJoin(){
+ formName='';formAddr='';formCode='';scanMessage='';scanOK=false
+}
+function storeJoin(){
+ if($('alias'))formName=$('alias').value
+ if($('address'))formAddr=$('address').value
+}
+function scanInvite(){
+ if(demo)return notice('O leitor funciona no Farol instalado no Android.')
+ storeJoin()
+ if(!B.scanInvite())return problem('O leitor não iniciou. Você pode digitar o convite abaixo.')
+}
+function applyScan(){
+ if(demo||!open||!B.hasScan())return false
+ const result=B.takeScan().split('\n')
+ if(!result[0])return false
+ const ok=['internet','wifi'].includes(result[0]) && canonical(result[1])
+ formCode='';scanOK=false
+ if(ok){
+  formCode=result[1];channel=result[0];scanOK=true
+  scanMessage='QR lido. Confira o nome'+(channel==='wifi'?' e o endereço Wi-Fi':'')+' e toque em Solicitar acesso.'
+ }else scanMessage=result[0]==='cancel'?'Leitura cancelada. Tente de novo ou digite o convite.':result[0]==='invalid'?'Este QR não é um convite do Farol. Leia o código em Família no celular da criança.':'Leitor indisponível. Confira o Google Play Services e a conexão ou digite o convite.'
+ return true
+}
+function scanReady(){
+ if(!open){if(!demo&&B.hasScan()&&$('err'))$('err').textContent='Desbloqueie o painel para voltar ao convite.';return}
+ if(!remote&&applyScan())show(7,true,true)
+}
+function linkTop(label){return '<button class="linkReturn" onclick="show(4)">‹ Voltar à Família</button><span class="linkStep">'+label+'</span>'}
+function issueBox(){return '<div id="joinProblem" class="joinProblem" role="status" tabindex="-1"></div>'}
+function problem(message){
+ const box=$('joinProblem')
+ if(!box)return notice(message)
+ box.className='joinProblem';box.textContent=message
+ if(box.scrollIntoView)box.scrollIntoView({block:'center'})
+}
+function reason(code,phase){
+ if(code==='!network')return 'Não conseguimos acessar o serviço de conexão. Confira a internet nos dois celulares. Se o pedido já apareceu no outro, cancele-o antes de gerar um novo convite.'
+ if(code==='!busy')return 'Muitos pedidos. Aguarde um minuto e tente de novo.'
+ if(code==='!expired')return 'O tempo para confirmar acabou. Cancele o pedido e gere outro convite.'
+ if(code==='!response')return 'Não foi possível validar a resposta. Ative data e hora automáticas nos dois celulares e gere um novo convite.'
+ if(code==='!wifi')return 'Sem resposta no Wi-Fi. Confira a mesma rede e o endereço local do celular da criança. Se preferir, use Internet nos dois.'
+ if(phase==='confirm')return 'O celular da criança ainda não confirmou. Confira se tocou em Aprovar aparelho e tente Concluir vínculo novamente. Mantenha as duas telas abertas.'
+ if(phase==='snapshot')return 'Sem resposta do aparelho vinculado. Confira se o serviço está ativo e se o acesso ainda aparece em Privacidade e segurança.'
+ return 'O pedido não recebeu resposta. Confira se os dois usam o mesmo modo e se o convite está aberto no celular da criança. Verifique a hora automática nos dois. Gere um novo convite e tente pelo QR.'
+}
+function canonical(code){return typeof code==='string' && /^[A-Za-z0-9_-]{21}[AQgw]$/.test(code)}
 function connect(){
  const v=demo?[]:B.pairing().split('\n')
  if(!channel)channel=v[2]&&v[2]!=='internet'?'wifi':'internet'
  const online=channel==='internet',saved=!!v[3]
- let top='<h1>Celular do responsável</h1>'
- if(applicant)return top+'<div class="box"><h3>Confirme nos dois aparelhos</h3><p>Digite estes seis números na tela de aprovação do celular da criança. Confira o nome e o acesso antes de aprovar.</p><div class="mark"><code>'+esc(applicant.code)+'</code><br>'+esc(applicant.name)+' · '+accessName(applicant.role)+'</div><p>Depois da aprovação, toque abaixo para receber as regras. Mantenha os dois painéis abertos.</p>'+actionsButton('Concluir vínculo','pair(false)')+actionsButton('Cancelar','forgetLocal()','red')+'</div>'
- if(saved)return top+'<div class="box"><h3>Vínculo salvo</h3><p>'+(v[2]==='internet'?'Internet':'Wi-Fi local · '+esc(v[2]))+' · O acesso precisa estar ativo no outro aparelho.</p>'+actionsButton('Carregar regras','pair(false)')+actionsButton('Esquecer neste celular','confirmForget()','red')+'<div id="forgetBox"></div></div><small>Para revogar a autorização, use o painel Família no celular da criança.</small>'
- return top+modes()+'<div class="box"><h3>Usar um convite</h3><p>Abra Família no celular da criança e gere um convite. Os dois aparelhos precisam da versão 0.5. O código expira em dois minutos.</p><label for="alias">Nome deste aparelho</label><input autocapitalize="none" autocomplete="off" id="alias" maxlength="24" placeholder="Ex. Celular 1"><small>Use letras sem acentos e números. Evite nomes pessoais.</small>'+
- (online?'':'<label for="address">Endereço do celular da criança</label><input id="address" autocomplete="off" maxlength="15" placeholder="192.168.x.x">')+
- '<label for="secret">Convite de uso único</label><input id="secret" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="26" placeholder="Cole ou digite o convite">'+actionsButton('Solicitar acesso','joinDevice()')+'</div><p class="fine">A localização exige uma sessão SOS separada. O celular do responsável não precisa de Acessibilidade.</p>'
+ const top=linkTop('Celular do responsável')
+ if(applicant)return top+'<h1>Confirme o acesso</h1><div class="box"><h3>'+esc(applicant.name)+' · '+accessName(applicant.role)+'</h3><p>Digite estes números no <b>celular da criança</b>. Não use o PIN do painel.</p><code class="proofNumber">'+esc(applicant.code)+'</code>'+
+ guideRows(['No outro celular, confira o nome e toque em <b>Aprovar aparelho</b>.','Depois, toque aqui em <b>Concluir vínculo</b>.'])+issueBox()+actionsButton('Concluir vínculo','pair(false)','capture')+actionsButton('Cancelar pedido','forgetLocal()','red')+'</div>'
+ if(saved)return top+'<h1>Vínculo salvo</h1><div class="box"><p>'+(v[2]==='internet'?'Internet':'Wi-Fi local · '+esc(v[2]))+' · O serviço precisa estar ativo no outro aparelho.</p>'+issueBox()+actionsButton('Carregar regras','pair(false)','capture')+actionsButton('Esquecer neste celular','confirmForget()','red')+'<div id="forgetBox"></div></div><small>Para revogar a autorização, use o painel Família no celular da criança.</small>'
+ return top+'<h1>Receber convite</h1><p>No celular da criança, abra <b>Família → Gerar convite</b>. Deixe o QR visível no outro aparelho.</p>'+
+ '<div class="box"><h3>1. Leia o convite</h3><button class="wide capture" onclick="scanInvite()">'+scanGlyph+'Ler QR Code</button>'+
+ '<p><small>O leitor do Google abre ao tocar. Se o painel bloquear, entre novamente para receber o código. O Farol não recebe imagens.</small></p>'+
+ '<div class="joinProblem '+(scanOK?'good':'')+'" role="status">'+esc(scanMessage)+'</div>'+
+ '<label for="secret">Ou digite o convite de 22 caracteres</label><input id="secret" value="'+esc(formCode)+'" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" placeholder="Cole ou digite o convite"><button class="linkReturn" onclick="toggleSecret(this)">Conferir código</button>'+
+ '<h3>2. Confira a conexão</h3><p>Use o mesmo modo nos dois celulares.</p>'+modes()+
+ (online?'':'<label for="address">Endereço mostrado no outro celular</label><input id="address" autocomplete="off" maxlength="15" value="'+esc(formAddr)+'" placeholder="192.168.x.x">')+
+ '<label for="alias">Nome deste celular</label><input autocomplete="off" id="alias" maxlength="24" value="'+esc(formName||'Responsavel 1')+'"><small>Use um apelido sem dados pessoais.</small>'+
+ issueBox()+actionsButton('Solicitar acesso','joinDevice()','capture')+'</div><div class="box"><h3>3. Confirme nos dois aparelhos</h3><p>Os seis números aparecerão aqui. Digite-os no outro celular, aprove e volte aqui para concluir o vínculo.</p></div>'
+}
+function toggleSecret(button){
+ const field=$('secret')
+ field.type=field.type==='password'?'text':'password'
+ button.textContent=field.type==='password'?'Conferir código':'Ocultar código'
 }
 function confirmForget(){
  $('forgetBox').innerHTML='<p>Será preciso outro convite para conectar novamente.</p>'+actionsButton('Confirmar e esquecer','forgetLocal()','red')
@@ -342,16 +448,18 @@ function forgetLocal(){
 function accessName(role){return role==='view'?'Somente leitura':'Consultar e editar'}
 function joinDevice(){
  if(demo)return notice('Instale a prévia nos dois celulares para testar.')
- const address=channel==='internet'?'internet':$('address').value.trim()
- const code=readFarol($('secret').value,'R'), name=$('alias').value.trim()
- if(!/^[A-Za-z0-9 _-]{1,24}$/.test(name))return notice('Escolha um nome simples para identificar este aparelho.')
- if(address!=='internet'&&!/^[0-9]{1,3}(\.[0-9]{1,3}){3}$/.test(address))return notice('Confira o endereço de Wi-Fi.')
- if(!/^[a-zA-Z0-9_-]{22}$/.test(code))return notice('Confira o convite de 22 caracteres.')
- $('secret').value=''
+ storeJoin()
+ const address=channel==='internet'?'internet':formAddr.trim()
+ const code=readFarol($('secret').value.replace(/\s/g,''),'R'), name=formName.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+ if(!/^[A-Za-z0-9 _-]{1,24}$/.test(name))return problem('Escolha um apelido simples com letras e números.')
+ if(address!=='internet'&&!/^[0-9]{1,3}(\.[0-9]{1,3}){3}$/.test(address))return problem('Confira o endereço de Wi-Fi.')
+ if(!canonical(code))return problem('Convite inválido. Confira os 22 caracteres, incluindo letras maiúsculas e minúsculas. Se preferir, leia o QR do outro Farol.')
+ $('joinProblem').textContent=''
  transfer(address,code,'join\n'+name,msg=>{
-  if(!/^code\n[0-9]{6}\n(view|edit)$/.test(msg))return notice('Sem confirmação. Confira o modo, a conexão e a validade do convite.')
+  if(!/^code\n[0-9]{6}\n(view|edit)$/.test(msg))return problem(reason(msg|| (address==='internet'?'!timeout':'!wifi'),'join'))
   const a=msg.split('\n')
   applicant={address,name,code:a[1],role:a[2]}
+  clearJoin()
   show(7)
  })
 }
@@ -360,9 +468,9 @@ function pair(refresh){
  const address=refresh?ip:applicant?applicant.address:B.pairing().split('\n')[2]
  transfer(address,'',applicant?'confirm':'snapshot',data=>{
   const a=data.split('\n')
-  if(!['view','edit'].includes(a[0])||!a[1]||!/^[01]{4}[012]{9}$/.test(a[2]))return notice(applicant?'Confira a aprovação. Se expirou, cancele e crie outro convite.':'Sem confirmação. Confira a rede e o acesso no outro aparelho.')
+  if(!['view','edit'].includes(a[0])||!a[1]||!/^[01]{4}[012]{9}$/.test(a[2]))return refresh?notice(reason(data,'snapshot')):problem(reason(data|| (address==='internet'?'!timeout':'!wifi'),applicant?'confirm':'snapshot'))
   viewer=a[0]==='view';applicant=null;rev=a[1];ip=address;key=''
-  connection=address==='internet'?'internet':'Wi-Fi local';remote=true;parse(a.slice(2).join('\n'));show(0)
+  connection=address==='internet'?'internet':'Wi-Fi local';remote=true;parse(a.slice(2).join('\n'));show(4)
   notice(viewer?'Somente leitura.':'Vínculo confirmado. Você pode editar as regras.')
  })
 }
@@ -382,44 +490,57 @@ function askRemove(id){
 function removeAccess(id){
  const ok=B.revoke(id);show(page,false);notice(ok?'Acesso revogado.':'A revogação não foi confirmada.')
 }
-function invite(v){
+function invite(){
  if(demo)return notice('Disponível no Android.')
- if(!B.invite(channel==='internet',v))return notice('Confira o serviço, a rede e os vínculos atuais.')
- show(8,false)
+ if(!B.connected()||!B.consent())return problem('Conclua a autorização e a acessibilidade abaixo antes de gerar o convite.')
+ if(!B.invite(channel==='internet',$('level').value==='view'))return problem(channel==='internet'?'Confira o serviço de acessibilidade e se já há um convite válido.':'Confira se este celular está conectado à rede Wi-Fi local.')
+ show(8)
 }
 function approve(yes){
  const proof=yes?$('proof').value.trim():''
- if(yes&&!/^[0-9]{6}$/.test(proof))return notice('Confira os seis números do outro Farol.')
+ if(yes&&!/^[0-9]{6}$/.test(proof))return problem('Digite os seis números exibidos no celular do responsável.')
  const ok=B.decide(proof)
- show(8,false)
- notice(!ok?'Números incorretos ou convite vencido.':yes?'Aprovado. Conclua no outro celular.':'Convite cancelado.')
+ show(8)
+ if(!ok)return problem('Confira os números e a validade do pedido. Após três erros, gere outro convite.')
+ if(yes){const status=$('joinProblem');status.className='joinProblem good';status.textContent='Aprovado neste celular. Agora toque em Concluir vínculo no celular do responsável.'}
+ else notice('Convite cancelado.')
 }
 function receiver(v,enabled){
  const count=v.slice(10,13).filter(Boolean).length,live=Number(v[7])>0
  if(live||count)channel=v[4]
  if(!channel)channel='internet'
- deviceWatch=[v[1],v[8],live].join('|')
- let content='<div class="box"><h3>3. Vincular responsável</h3><p>Opcional · até três responsáveis no mesmo modo de rede. O vínculo permite acesso às regras. O SOS tem autorização separada.</p>'
+ deviceWatch=[v[1],v[8],live,enabled].join('|')
+ let content='<div class="box">'+issueBox()
  if(live){
-  content+='<div class="notice ok">'+accessName(v[9])+' · <b id="countdown">'+Number(v[7])+' s</b></div>'
-  if(v[8])content+='<p>Solicitação de <b>'+esc(v[8])+'</b>. Confira o acesso e digite os seis números exibidos no Farol desse responsável.</p><label for="proof">Confirmação</label><input id="proof" autocomplete="off" inputmode="numeric" maxlength="6" placeholder="6 números">'+actionsButton('Aprovar aparelho','approve(true)')
-  else content+=pairMark(v[0],v[1],'R')+'<p>No outro Farol, abra Família → Este é meu celular. Mantenha os dois painéis abertos.</p>'
-  content+=actionsButton(v[8]?'Recusar':'Cancelar convite','approve(false)','red')
+  content+='<div class="space"><b>'+accessName(v[9])+'</b><span class="countChip" id="countdown">'+Number(v[7])+' s</span></div><div class="joinProblem" role="status" id="receiverHealth"></div>'
+  if(v[8])content+='<h2>Aprovar '+esc(v[8])+'?</h2><p>Confira o nome e a permissão no outro Farol. Se reconhecer o pedido, digite os seis números mostrados no celular do responsável.</p><label for="proof">Código de confirmação</label><input id="proof" autocomplete="off" inputmode="numeric" maxlength="6" placeholder="6 números">'+actionsButton('Aprovar aparelho','approve(true)','capture')
+  else content+='<div class="inviteMark"><h3>Leia com o celular do responsável</h3><canvas id="qrR" aria-label="QR do convite"></canvas><small>Convite manual · '+(channel==='internet'?'Internet':'Wi-Fi · '+esc(v[0]))+'</small><code class="joinSecret">'+esc(v[1])+'</code></div>'+guideRows(['<b>Mantenha esta tela aberta.</b> Se sair do Farol, o convite será cancelado.','No outro celular, abra <b>Família → Ler QR ou digitar código</b> e solicite acesso.','O pedido aparecerá aqui. Confirme só se reconhecer o aparelho.'])
+  content+=actionsButton(v[8]?'Recusar pedido':'Cancelar convite','approve(false)','red')
  }else if(count<3){
-  content+=count?'<small>Para mudar de rede, revogue os vínculos existentes.</small>':modes()
-  content+='<p>Convite de uso único · dois minutos. '+(channel==='internet'?'Pela internet, as mensagens seguem cifradas via Cloudflare.':'Use uma rede Wi-Fi de confiança.')+'</p>'
-  content+=enabled||demo?actionsButton('Convidar só para consulta','invite(true)')+actionsButton('Convidar para editar','invite(false)',''):'<small>Conclua as etapas 1 e 2 antes de convidar.</small>'
- }
- return content+'</div><div class="box"><h3>Aparelhos autorizados</h3>'+accessList(v)+'</div>'
+  if(!enabled&&!demo)content+='<h3>Primeiro, ative a proteção</h3><p>Conclua as duas etapas abaixo e volte a esta tela para gerar o QR.</p>'+actionsButton('Ver etapas de ativação','document.getElementById(\'setupChild\').scrollIntoView()','mint')
+  else{
+   content+='<h3>1. Escolha a conexão</h3>'+(count?'<p>Modo atual · '+(channel==='internet'?'Internet':'Wi-Fi local')+'. Para mudar, revogue os vínculos anteriores.</p>':modes())+
+   '<label for="level">2. O que o responsável pode fazer?</label><select id="level"><option value="view">Somente consultar</option><option value="edit">Consultar e editar regras</option></select>'+
+   '<p>O convite vale por dois minutos e aceita um pedido. O SOS exige outra autorização.</p>'+actionsButton('Gerar convite','invite()','sun')+'<p><small>Depois, mantenha a tela aberta e leia o QR com o celular do responsável.</small></p>'
+  }
+ }else content+='<p>Você já tem três responsáveis. Revogue um acesso para abrir uma vaga.</p>'
+ return content+'</div>'
 }
 function watchInvite(){
  if(!open||demo||remote||page!==8||task!==null)return
- const v=B.pairing().split('\n'),live=Number(v[7])>0
- if([v[1],v[8],live].join('|')!==deviceWatch){show(8,false);return}
- if(live&&$('countdown'))$('countdown').textContent=Number(v[7])+' s'
+ const v=B.pairing().split('\n'),live=Number(v[7])>0,enabled=B.connected()&&B.consent()
+ if([v[1],v[8],live,enabled].join('|')!==deviceWatch){
+  const expired=!live&&deviceWatch.includes('|true|')
+  show(8)
+  if(expired)problem('O tempo terminou. Gere um novo convite e deixe esta tela aberta.')
+  return
+ }
+ if(live&&$('countdown')){
+  $('countdown').textContent=Number(v[7])+' s'
+  $('receiverHealth').textContent=!enabled?'O serviço foi interrompido. Confira a acessibilidade.':channel==='internet'&&B.receiveFailed()?'Falha de conexão neste celular. Confira a internet e a hora automática. Tentando novamente…':''
+ }
 }
 setInterval(watchInvite,1000)
-
 function privacySummary(){
  const migration=!demo&&B.privacy().split('\n')[1]==='true'
  return (migration?'<div class="notice ok"><b>Dados locais migrados</b><p>Seu PIN e as regras foram mantidos. Para voltar a gerenciar à distância, atualize os dois celulares e crie um novo convite.</p><button class="plain" onclick="if(B.dismissMigration())show(4,false)">Entendi</button></div>':'')+
@@ -463,9 +584,13 @@ function bioDone(ok,setup){
 }
 function activate(){
  let on=!demo&&B.connected(),allow=!demo&&B.consent(),vals=demo?['','','','','wifi','','']:B.pairing().split('\n')
- return '<h1>Celular da criança</h1><div class="notice '+(on&&allow?'ok':'')+'">'+(on&&allow?'Serviço conectado. Teste os bloqueios neste aparelho.':'Proteção desligada. Ative as duas etapas abaixo.')+'</div><div class="box"><h3>1. Autorizar o Farol</h3><p>Explique os limites à criança. Com a acessibilidade, o Farol identifica o app em uso. Em vídeos e jogos com filtro, compara textos visíveis com idades e títulos. Se houver uma restrição, tenta voltar ao início do Android.</p><p>Essa permissão é ampla. O Farol não armazena o texto das telas. Nos apps de conversa, usa apenas a identificação do aplicativo e o evento de abertura.</p><small>O filtro pode falhar ou reagir a uma sugestão. O PIN não impede a desativação do serviço ou a desinstalação.</small><button class="wide '+(allow?'red':'')+'" onclick="allowService('+(allow?'false':'true')+')">'+(allow?'Suspender regras e revogar todos os vínculos':'Li e autorizo o uso descrito')+'</button></div><div class="box"><h3>2. Acessibilidade do Android</h3><p>Selecione Farol em aplicativos ou serviços instalados. Ao voltar, entre com o PIN.</p><button class="wide mint" '+(!allow&&!demo?'disabled':'')+' onclick="settings()">Abrir acessibilidade</button></div>'+receiver(vals,on&&allow)
+ const enabled=on&&allow
+ const gateBox='<div class="box"><h3>1. Autorizar o Farol</h3><p>Explique os limites à criança. Com a acessibilidade, o Farol identifica o app em uso. Em vídeos e jogos com filtro, compara textos visíveis com idades e títulos. Se houver uma restrição, tenta voltar ao início do Android.</p><p>Essa permissão é ampla. O Farol não armazena o texto das telas. Nos apps de conversa, usa apenas a identificação do aplicativo e o evento de abertura.</p><small>O filtro pode falhar ou reagir a uma sugestão. O PIN não impede a desativação do serviço ou a desinstalação.</small><button class="wide '+(allow?'red':'')+'" onclick="allowService('+(allow?'false':'true')+')">'+(allow?'Suspender regras e revogar todos os vínculos':'Li e autorizo o uso descrito')+'</button></div><div class="box"><h3>2. Acessibilidade do Android</h3><p>Selecione Farol em aplicativos ou serviços instalados. Ao voltar, entre com o PIN.</p><button class="wide mint" '+(!allow&&!demo?'disabled':'')+' onclick="settings()">Abrir acessibilidade</button></div>'
+ const intro=linkTop('Celular da criança')+'<h1>'+(Number(vals[7])>0?'Confirmar convite':'Gerar convite')+'</h1>'
+ const setup='<div id="setupChild">'+(enabled?'<details><summary>Proteção ativa · Ver permissões</summary>'+gateBox+'</details>':gateBox)+'</div>'
+ return intro+receiver(vals,enabled)+setup+'<div class="box"><h3>Aparelhos autorizados</h3>'+accessList(vals)+'</div>'
 }
-function allowService(v){if(demo)return notice('Na prévia, as permissões estão desativadas.');if(!B.enable(v))notice('Não foi possível salvar a autorização.');show(8,false)}
+function allowService(v){if(demo)return notice('Na prévia, as permissões estão desativadas.');if(!B.enable(v))notice('Não foi possível salvar a autorização.');show(8)}
 function settings(){if(demo)return notice('Esta opção só funciona no APK instalado.');B.settings()}
 function guide(){return '<h1>Reforce os limites</h1><p>Estas opções ficam nas contas das plataformas. O Farol não altera as contas por você.</p><div class="card">'+[
  ['Netflix','No perfil da criança, abra as restrições de visualização. Defina a classificação máxima abaixo de '+age+' '+(age===1?'ano':'anos')+' e adicione títulos às restrições do perfil. Proteja os perfis de adulto com PIN.'],
