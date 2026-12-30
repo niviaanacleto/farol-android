@@ -81,6 +81,37 @@ button.capture{background:#087165;color:#fff}.inviteCard button.capture{backgrou
 .linkReturn{display:inline-flex;min-height:42px;color:#096456;background:transparent;padding:8px 0;text-decoration:underline}
 .proofNumber{font:bold clamp(28px,9vw,42px) monospace;letter-spacing:.17em;text-align:center;display:block;border-radius:14px;background:#e3f5ef;color:#0a504e;padding:16px 0;margin:14px 0}
 
+/* Meu Farol · resumo local para o aparelho supervisionado */
+#shell.young main{padding-bottom:30px}
+#shell.young header{padding-top:12px}
+.childTag{display:flex;align-items:center;gap:6px;border-radius:32px;padding:7px 11px;background:#e0efec;color:#11635b;font-size:12px;font-weight:700}
+.childTag svg{height:16px;width:16px}
+.cove{position:relative;isolation:isolate;overflow:hidden;border-radius:26px;background:#10374c;color:white;min-height:181px;padding:23px 16px 34px 19px}
+.cove>svg{position:absolute;z-index:-1;width:100%;height:100%;max-width:340px;right:0;bottom:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 50%);mask-image:linear-gradient(90deg,transparent,#000 50%)}
+.cove .kicker{display:inline-flex;align-items:center;gap:6px;color:#9ff3de;font-size:11px;letter-spacing:1px}
+.cove .kicker:before{content:'';height:7px;width:7px;background:currentColor;border-radius:50%}
+.cove.rest .kicker,.cove.check .kicker{color:#ffdb9d}
+.cove h1{font-size:clamp(25px,7.4vw,33px);line-height:1.1;max-width:68%;margin:11px 0 7px;letter-spacing:-.8px}
+.cove p{color:#e4f6f5;font-size:14px;max-width:64%;line-height:1.4;margin-bottom:3px}
+#childInfo h2{font-size:18px;margin:20px 2px 9px}
+.childDetail{display:flex;align-items:center;gap:12px;padding:15px}
+.childDetail+.childDetail{border-top:1px solid #e5efec}
+.childDetail span{font-size:14px;color:#456071;display:block;margin-top:3px;line-height:1.4}
+.childDetail b{line-height:1.25}
+.childDetail .icon{width:42px;height:42px}
+.childDetail .night{background:#e8ecf9;color:#475795}
+.childDetail .chat{background:#fff1d8;color:#895112}
+.childDetail .heart{background:#fee8e2;color:#a33b31}
+#childInfo .card{margin:0 0 12px}
+.childNote{border-radius:18px;background:#e5f3f0;padding:17px;color:#125d59;margin:14px 0}
+.childNote p{color:#275754;margin:5px 0 0;font-size:14px}
+.adultDoor{background:#fff;border:1px solid #c9dad9;color:var(--deep);padding:14px;min-height:52px}
+.adultDoor svg{flex-shrink:0}
+.young #quickSOS:empty{display:none}
+.young .need{margin-top:0}
+#childInfo .little{font-size:13px;margin:10px 2px 0}
+@media(max-width:355px){.cove{padding:19px 13px 29px}.cove h1{font-size:24px}.childDetail{padding:13px;gap:10px}#shell.young main{padding-inline:12px}}
+@media(min-width:485px){.cove{min-height:212px;padding:36px 24px}.cove p{font-size:16px}}
 </style>
 <body>
 <div id="shell"><div class="preview" id="sample" hidden>Prévia 0.5 • Todos os dados e avisos são simulados</div><header><div class="brand"><svg width="34" height="38" viewBox="0 0 34 38"><path fill="#16786b" d="M17 0 27 7H7zM8 16H26V19H8zM12 20H22L26 35H8Z"/><path fill="#f2a641" d="M12 8H22V14H12zM10 9 1 6V16L10 13ZM24 9 33 6V16L24 13Z"/><path fill="#fff" d="M10 26L24 23V27L10 30Z"/><path d="M2 34Q9 31 17 34T32 34" stroke="#112e43" fill="none" stroke-width="3"/></svg>Farol</div><div id="lock"></div></header><div id="target"></div><main id="main"></main><nav id="nav" hidden></nav></div><div role="status" id="toast"></div>
@@ -272,11 +303,79 @@ function refreshUpdates(){
  if(page===0&&banner)banner.innerHTML=data[1]==='new'?'<button class="wide mint" onclick="show(4)">Farol '+esc(data[2])+' disponível · Ver atualização '+ico(6)+'</button>':''
  if(data[1]==='busy')updateTimer=setTimeout(refreshUpdates,800)
 }
-function gate(change=false){
+// O painel continua bloqueado. Esta tela não usa B.read() e não abre
+// convites, lugares, controles de atualização ou chaves de acesso.
+let childMode=false,childLast='',childTimer=null
+function childRow(kind,icon,label,hint){
+ return '<div class="childDetail"><div aria-hidden="true" class="icon '+kind+'">'+icon+'</div><div class="grow"><b>'+esc(label)+'</b><span>'+esc(hint)+'</span></div></div>'
+}
+function childSummary(raw){
+ const fields=raw.split('|')
+ let [state,limit,period,chats,media]=fields
+ const valid=/^(on|pause)\|([0-9]|1[0-8])\|(-|([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d)\|[0-4]\|[0-9]$/.test(raw)
+ if(!valid&&raw!=='off'&&raw!=='none')state='review'
+ let kind='',badge='Proteção ativa',headline='Meu Farol',desc='Veja o que sua família combinou para este celular.',details=''
+ if(state==='off'||state==='review'){
+  kind='check';badge='Atenção'
+  headline=state==='off'?'Proteção desligada':'Vamos conferir?'
+  desc=state==='off'?'Os filtros do Farol não estão funcionando agora.':'Não foi possível confirmar a proteção agora.'
+  details='<div class="childNote"><b>Chame seu responsável</b><p>Ele pode conferir as configurações com o PIN dele. Você não precisa da senha.</p></div>'
+ }else if(state==='none'){
+  kind='check';badge='Sem limites ativos';desc='Sua família ainda não escolheu limites para os aplicativos.'
+ }else{
+  const paused=state==='pause',timed=period!=='-'
+  const [from,to]=period.split('-')
+  if(paused&&timed){
+   kind='rest';badge='Pausa em andamento';headline='Hora de descansar'
+   desc='A pausa dos vídeos e jogos vai até '+to+'.'
+  }
+  let lines=''
+  if(+media){
+   const hint=+limit?'Nos apps com filtro, o Farol tenta bloquear conteúdos com classificação a partir de '+limit+(limit==='1'?' ano.':' anos.'):'Sua família bloqueou alguns apps de vídeos e jogos.'
+   const schedule=timed?'Todos os dias, das '+from+' às '+to+'.':'Nenhum horário de pausa foi combinado.'
+   lines+=childRow('night',ico(7),paused?'Em pausa até '+to:'Pausa diária',schedule)
+   lines+=childRow('',ico(1),'Vídeos e jogos',hint)
+  }
+  if(+chats)lines+=childRow('chat',ico(3),'Conversas',+chats===1?'Um app de conversa está bloqueado.':chats+' apps de conversa estão bloqueados.')
+  details='<h2>Nossos combinados</h2><div class="card">'+lines+'</div>'
+ }
+ return '<section class="cove '+kind+'">'+sea+'<div class="kicker">'+esc(badge)+'</div><h1>'+esc(headline)+'</h1><p>'+esc(desc)+'</p></section>'+details
+}
+function updateChild(){
+ if(!childMode||open)return
+ const status=B.childStatus()
+ if(!status){gate();return}
+ if(childLast!==status){$('childInfo').innerHTML=childSummary(status);childLast=status}
+}
+function childHome(status){
+ childMode=true;childLast=status
+ $('shell').classList.add('young')
+ $('lock').innerHTML='<span class="childTag">'+ico(0)+' Meu Farol</span>'
+ main.innerHTML='<div id="quickSOS"></div><div id="childInfo" aria-live="polite">'+childSummary(status)+'</div>'+
+  '<section id="quietHelp" class="card">'+childRow('heart','<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21 3 12C-2 6 6-1 12 6c6-7 14 0 9 6Z"/></svg>','Precisa de ajuda?','Fale com um adulto de confiança. Para usar o SOS, peça ao responsável para iniciar uma sessão com você.')+'</section>'+
+  '<button type="button" class="wide adultDoor" onclick="gate(false,true)">'+ico(5)+' Área do responsável</button>'
+ main.onkeydown=null;window.scrollTo(0,0)
+ renderSOS()
+ childTimer=setInterval(updateChild,5000)
+}
+function clearChild(){
+ clearInterval(childTimer);childTimer=null;childMode=false;childLast=''
+ $('shell').classList.remove('young')
+}
+
+function gate(change=false,parent=false){
+ clearChild()
+ main.onkeydown=null
+ clearTimeout(timeout);$('toast').textContent='';$('toast').style.display='none'
+ $('nav').innerHTML=''
+ 
  updatesHalt()
  clearJoin();deviceWatch='';applicant=null;viewer=false;open=false;$('nav').hidden=true;$('lock').innerHTML='';$('target').innerHTML=''
  if(!B.available()){main.innerHTML='<div class="box"><h1>Dados protegidos indisponíveis</h1><p>O Farol não conseguiu abrir os dados. Feche e reabra o app. Confira o armazenamento e evite desinstalar ou apagar os dados. Confira também se as regras estão ativas.</p></div>';return}
  let create=!B.created(),twice=create||change
+ const summary=twice?'':B.childStatus()
+ if(summary&&!parent){childHome(summary);return}
+ if(summary)$('lock').innerHTML='<button class="plain" type="button" onclick="gate()">‹ Voltar ao Meu Farol</button>'
  main.innerHTML=(!create&&!change?'<div id="quickSOS"></div>':'')+'<div class="hero">'+sea+'<div class="kicker">Proteção familiar</div><h1>'+(create?'Boas-vindas<br>ao Farol':change?'Alterar PIN':'Área da família')+'</h1><p>'+(create?'Você escolhe os limites para assistir, jogar e conversar.':'Use o PIN de responsável deste aparelho.')+'</p></div><div class="box"><h3>'+(create?'Crie o PIN de responsável':change?'Escolha o novo PIN':'Digite seu PIN')+'</h3><small>Use seis números. Mantenha o PIN só com os responsáveis. Não há recuperação por e-mail.</small><label for="pin">PIN</label><input type="password" inputmode="numeric" maxlength="6" class="pin" autocomplete="off" id="pin">'+(twice?'<label for="repeat">Repita o PIN</label><input type="password" inputmode="numeric" maxlength="6" class="pin" autocomplete="off" id="repeat">':'')+'<div role="alert" class="err" id="err"></div><button class="wide" id="enter">'+(twice?'Salvar PIN':'Entrar')+'</button></div><small>Os limites só funcionam no aparelho da criança após a ativação. O PIN protege o painel. As configurações do Android continuam acessíveis.</small>'
  if(!twice&&B.hasScan())$('err').textContent='Desbloqueie o painel para voltar ao convite.'
  if(!twice&&B.canUnlock())$('enter').insertAdjacentHTML('afterend',actionsButton('Entrar com biometria',"requestBio('unlock')",'mint'))
@@ -285,8 +384,8 @@ function gate(change=false){
  main.onkeydown=e=>{if(e.key==='Enter'&&$('enter'))$('enter').click()}
  window.scrollTo(0,0)
 }
-function start(n=0){applicant=null;viewer=false;channel=connection=rev='';remote=false;ip=key='';let s=demo?mock:B.read();if(!s){gate();return}open=true;parse(s);if(!demo)B.checkUpdates(false);if(applyScan())show(7,true,true);else show(n)}
-function resetPanel(){if(demo)return;clearInterval(task);task=null;$('sending').hidden=true;$('shell').inert=false;channel=connection=rev='';B.lock();ip=key='';items=[];mode=[];remote=false;gate()}
+function start(n=0){clearChild();main.onkeydown=null;applicant=null;viewer=false;channel=connection=rev='';remote=false;ip=key='';let s=demo?mock:B.read();if(!s){gate();return}open=true;parse(s);if(!demo)B.checkUpdates(false);if(applyScan())show(7,true,true);else show(n)}
+function resetPanel(){if(demo)return;clearInterval(task);task=null;$('sending').hidden=true;$('shell').inert=false;channel=connection=rev='';B.lock();ip=key='';items=[];mode=[];hours='-';age=12;remote=false;gate()}
 function refreshPanel(){if(!demo&&!open)gate()}
 function show(n,scroll=true,keep=false){
  if(!open || task!==null)return
@@ -585,7 +684,7 @@ function bioDone(ok,setup){
 function activate(){
  let on=!demo&&B.connected(),allow=!demo&&B.consent(),vals=demo?['','','','','wifi','','']:B.pairing().split('\n')
  const enabled=on&&allow
- const gateBox='<div class="box"><h3>1. Autorizar o Farol</h3><p>Explique os limites à criança. Com a acessibilidade, o Farol identifica o app em uso. Em vídeos e jogos com filtro, compara textos visíveis com idades e títulos. Se houver uma restrição, tenta voltar ao início do Android.</p><p>Essa permissão é ampla. O Farol não armazena o texto das telas. Nos apps de conversa, usa apenas a identificação do aplicativo e o evento de abertura.</p><small>O filtro pode falhar ou reagir a uma sugestão. O PIN não impede a desativação do serviço ou a desinstalação.</small><button class="wide '+(allow?'red':'')+'" onclick="allowService('+(allow?'false':'true')+')">'+(allow?'Suspender regras e revogar todos os vínculos':'Li e autorizo o uso descrito')+'</button></div><div class="box"><h3>2. Acessibilidade do Android</h3><p>Selecione Farol em aplicativos ou serviços instalados. Ao voltar, entre com o PIN.</p><button class="wide mint" '+(!allow&&!demo?'disabled':'')+' onclick="settings()">Abrir acessibilidade</button></div>'
+ const gateBox='<div class="box"><h3>1. Autorizar o Farol</h3><p>Explique os limites à criança. Ao autorizar, a tela Meu Farol abrirá sem senha. O PIN continuará protegendo a área do responsável. Com a acessibilidade, o Farol identifica o app em uso. Em vídeos e jogos com filtro, compara textos visíveis com idades e títulos. Se houver uma restrição, tenta voltar ao início do Android.</p><p>Essa permissão é ampla. O Farol não armazena o texto das telas. Nos apps de conversa, usa apenas a identificação do aplicativo e o evento de abertura.</p><small>O filtro pode falhar ou reagir a uma sugestão. O PIN não impede a desativação do serviço ou a desinstalação.</small><button class="wide '+(allow?'red':'')+'" onclick="allowService('+(allow?'false':'true')+')">'+(allow?'Suspender regras e revogar todos os vínculos':'Li e autorizo o uso descrito')+'</button></div><div class="box"><h3>2. Acessibilidade do Android</h3><p>Selecione Farol em aplicativos ou serviços instalados. Ao voltar, toque em Área do responsável e entre com o PIN.</p><button class="wide mint" '+(!allow&&!demo?'disabled':'')+' onclick="settings()">Abrir acessibilidade</button></div>'
  const intro=linkTop('Celular da criança')+'<h1>'+(Number(vals[7])>0?'Confirmar convite':'Gerar convite')+'</h1>'
  const setup='<div id="setupChild">'+(enabled?'<details><summary>Proteção ativa · Ver permissões</summary>'+gateBox+'</details>':gateBox)+'</div>'
  return intro+receiver(vals,enabled)+setup+'<div class="box"><h3>Aparelhos autorizados</h3>'+accessList(vals)+'</div>'
@@ -715,7 +814,9 @@ function renderSOS(){
  if(!target&&!quick)return
  const v=statusSOS(), type=v[0]
  if(!type)return
- if(quick){quick.innerHTML=type==='child'?helpBox(v,true):type==='parent'?'<div class="notice ok">Farol SOS em andamento. Use o PIN para acompanhar.</div>':'';return}
+ if(quick){
+  if(childMode&&$('quietHelp'))$('quietHelp').hidden=type!=='idle'
+  quick.innerHTML=type==='child'?helpBox(v,true):type==='parent'?'<div class="notice ok">Farol SOS em andamento. Use o PIN para acompanhar.</div>':'';return}
  if(type==='idle'){
   if(lastScreen&&lastScreen!=='idle'){target.innerHTML=setupSOS()}
   if($('sessionMsg'))$('sessionMsg').innerHTML=v[1]?'<p class="notice">'+esc(v[1])+'</p>':''
