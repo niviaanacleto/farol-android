@@ -46,6 +46,35 @@ public final class Panel implements Runnable {
             if (panel.active && panel.unlocked) panel.updates.open(panel.host);
         }
     }
+    // Uma projeção somente para leitura. Nunca devolve a lista de apps, textos,
+    // locais, códigos, dados do responsável ou os horários de uso do aparelho.
+    @JavascriptInterface public String childStatus() {
+        if (unlocked || !active) return "";
+        java.util.Calendar clock=java.util.Calendar.getInstance();
+        int minute=clock.get(java.util.Calendar.HOUR_OF_DAY)*60 + clock.get(java.util.Calendar.MINUTE);
+        return summary(pref, connected(), minute);
+    }
+    static String summary(Vault v, boolean connected, int minute) {
+        if (!v.ready() || !v.contains("hash")) return "";
+        boolean allowed=v.getBoolean("consent",false);
+        if (!allowed && !v.getBoolean("supervised",false)) return "";
+        if (!allowed || !connected) return "off";
+        String modes=v.getString("m",Policy.DEFAULTS);
+        String hours=v.getString("hours","-");
+        int age=v.getInt("age",Policy.DEFAULT_AGE);
+        if (!Policy.valid(modes) || !Policy.validTime(hours) || age<1 || age>18) return "review";
+        int chats=0,media=0;
+        for(int i=0;i<modes.length();i++){
+            if(modes.charAt(i)=='0') continue;
+            if(i<4) chats++;
+            else media++;
+        }
+        if (media+chats==0) return "none";
+        if (media==0) hours="-";
+        String state=Policy.paused(hours,minute)?"pause":"on";
+        return state+"|"+(modes.indexOf('2')<0?0:age)+"|"+hours+"|"+chats+"|"+media;
+    }
+
     @JavascriptInterface public boolean created() { return pref.contains("hash"); }
     @JavascriptInterface public boolean connected() { return FarolService.connected; }
     @JavascriptInterface public boolean consent() { return pref.getBoolean("consent", false); }
