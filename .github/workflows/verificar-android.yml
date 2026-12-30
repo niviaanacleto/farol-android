@@ -2,7 +2,7 @@ name: Verificar APK no Android
 on:
   workflow_dispatch:
   push:
-    branches: [convites-0.5]
+    branches: [infantil-0.5]
 
 permissions:
   contents: read
@@ -10,9 +10,9 @@ permissions:
 jobs:
   validar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 18
     env:
-      APK: Farol-0.5.0-alpha.2-teste.apk
+      APK: Farol-0.5.0-alpha.3-teste.apk
       SYSTEM_IMAGE: "system-images;android-30;google_apis;x86_64"
     steps:
       - name: Verificar o código da revisão
@@ -32,10 +32,10 @@ jobs:
           set -eu
           gradle :app:assembleRelease --no-daemon --console=plain
           cp app/build/outputs/apk/release/app-release-unsigned.apk Farol-unsigned.apk
-          sha256sum Farol-unsigned.apk
+          sha256sum Farol-unsigned.apk | tee -a "$GITHUB_STEP_SUMMARY"
           bt="$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)"
           "$bt/aapt" dump badging Farol-unsigned.apk > pacote.txt
-          grep -F "versionName='0.5.0-alpha.2'" pacote.txt
+          grep -F "versionName='0.5.0-alpha.3'" pacote.txt
           if grep -E 'android.permission.(CAMERA|RECORD_AUDIO|READ_CONTACTS|READ_SMS|MANAGE_EXTERNAL_STORAGE)' pacote.txt; then exit 1; fi
       - name: Validar cofre, autorizações, regras, sessões e interface
         run: |
@@ -70,8 +70,8 @@ jobs:
         run: |
           set -eu
           test -f "$APK"
-          gh release download v0.5.0-alpha.1 -R "$GITHUB_REPOSITORY" --pattern 'Farol-0.5.0-alpha.1-teste.apk' --output anterior.apk
-          echo "d18e486773c24b30a96c45b37e77afc481b6c7f59fe8099487e6dd3632aa76a3  anterior.apk" | sha256sum -c -
+          gh release download v0.5.0-alpha.2 -R "$GITHUB_REPOSITORY" --pattern 'Farol-0.5.0-alpha.2-teste.apk' --output anterior.apk
+          echo "ad7cb0a96bd6179b9c7f35881dfb0e2cff0a317f72474e8a382d575b0ace1e76  anterior.apk" | sha256sum -c -
           sha256sum "$APK"
           python3 - "$APK" <<'PY'
           import sys, zipfile
@@ -93,7 +93,7 @@ jobs:
           done
           "$bt/aapt" dump badging "$APK" | tee dados.txt
           grep -F "package: name='br.familia.farol'" dados.txt
-          grep -F "versionName='0.5.0-alpha.2'" dados.txt
+          grep -F "versionName='0.5.0-alpha.3'" dados.txt
           grep -F "uses-permission: name='android.permission.USE_BIOMETRIC'" dados.txt
           if grep -E 'android.permission.(CAMERA|RECORD_AUDIO|READ_CONTACTS|READ_SMS|MANAGE_EXTERNAL_STORAGE)' dados.txt; then exit 1; fi
           grep -F "launchable-activity: name='br.familia.farol.MainActivity'" dados.txt
@@ -110,7 +110,7 @@ jobs:
           test -s "$ANDROID_AVD_HOME/farol.avd/config.ini"
           printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-30\n' "$ANDROID_AVD_HOME/farol.avd" > "$ANDROID_AVD_HOME/farol.ini"
           "$ANDROID_HOME/emulator/emulator" -list-avds
-      - name: Testar atualização, vínculo, permissões e SOS no Android 11
+      - name: Testar Meu Farol sem PIN, painel protegido, vínculo e SOS no Android 11
         if: steps.pacote.outputs.assinado == 'true'
         run: |
           set -eu
