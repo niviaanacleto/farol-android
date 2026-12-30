@@ -78,11 +78,49 @@ for point in fields:
 touch(save)
 time.sleep(2)
 find("Farol SOS")
+# O responsável configura o perfil supervisionado na versão anterior.
+# Testar sem ligar a acessibilidade confirma que o app não promete proteção indevida.
+touch(action_button("Gerar convite"))
+touch(action_button("Li e autorizo o uso descrito"))
+find("Suspender regras")
+report("O responsável configurou a supervisão na versão anterior com dados fictícios.")
+
+def child_home():
+    for __ in range(7):
+        nodes=screen()
+        if any("Área do responsável" in t and typ=="Button" for t,_,_,typ in nodes):break
+    else:raise RuntimeError("O aparelho supervisionado não abriu a tela infantil")
+    find("Meu Farol",nodes)
+    find("Proteção desligada",nodes)
+    if any(typ=="EditText" or any(x in t for x in ("Gerar convite","Fechar painel","Privacidade e segurança","Verificar agora","Abrir acessibilidade","Trocar o PIN","Salvar PIN","Digite seu PIN")) for t,_,_,typ in nodes):
+        raise RuntimeError("A tela sem PIN mostrou controles do responsável")
+    return nodes
+
+def open_parent():
+    touch(find("Área do responsável",child_home()))
+    find("Digite seu PIN")
+
+def enter_code(value):
+    fields=[pt for _,pt,secret,k in screen() if k=="EditText" and secret]
+    if len(fields)!=1:raise RuntimeError("Esperado um único campo protegido")
+    touch(fields[0])
+    shell("input","text",value)
+    touch(action_button("Entrar"))
+
+
 shell("am","force-stop",package)
 if "Success" not in adb("install","-r",os.environ["APK"]):
-    raise RuntimeError("A atualização sobre a 0.5.0-alpha.1 falhou")
+    raise RuntimeError("A atualização sobre a 0.5.0-alpha.2 falhou")
 shell("am","start","-W","-n",package+"/.MainActivity")
 time.sleep(4)
+child_home()
+report("Meu Farol abriu sem senha após a atualização. A tela avisou que os filtros estavam desligados e ocultou o painel.")
+open_parent()
+enter_code(str(int(pin)%900000+100000))
+find("PIN incorreto")
+touch(find("Voltar ao Meu Farol"))
+open_parent()
+report("PIN incorreto rejeitado. A opção de voltar à tela infantil funcionou.")
 # O botão e o campo precisam estar na mesma captura, depois da carga da WebView.
 for attempt in range(10):
     locked=screen()
@@ -101,8 +139,8 @@ home=screen()
 family=next((pt for text,pt,_,_ in home if text.strip()=="Família"),None)
 if not family:family=find("Família",home)
 touch(family)
-find("0.5.0-alpha.2")
-report("A atualização da 0.5.0-alpha.1 para a 0.5.0-alpha.2 preservou o PIN. O painel abriu e mostrou a versão instalada.")
+find("0.5.0-alpha.3")
+report("A atualização da 0.5.0-alpha.2 para a 0.5.0-alpha.3 preservou o PIN. O painel abriu e mostrou a versão instalada.")
 find("Gerar convite")
 touch(find("Privacidade e segurança"))
 find("Dados protegidos neste celular")
@@ -223,5 +261,16 @@ if not updated:
     family=next((pt for text,pt,_,_ in screen() if text.strip()=="Família"),None)
     touch(family or find("Família"))
     if not updates():raise RuntimeError("Não foi possível consultar o GitHub no emulador")
+touch(find("Fechar painel"))
+child_home()
+open_parent()
+enter_code(pin)
+find("Fechar painel")
+shell("input","keyevent","KEYCODE_HOME")
+time.sleep(2)
+shell("am","start","-W","-n",package+"/.MainActivity")
+time.sleep(3)
+child_home()
+report("Fechar o painel e sair do aplicativo restauraram a tela infantil. O PIN continua necessário para editar.")
 shell("am","force-stop",package)
 

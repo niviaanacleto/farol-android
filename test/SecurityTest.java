@@ -41,7 +41,35 @@ public final class SecurityTest {
         check(!d.status(v,now+3).contains(a.credential));
         return a;
     }
+    static void childSummary() {
+        Vault child=new Vault(new Vault.Disk(null,null){public void store(Properties data){}});
+        check(Panel.summary(child,true,0).isEmpty());
+        check(child.edit().putString("hash","dummy").commit());
+        check(Panel.summary(child,true,0).isEmpty());
+        check(child.edit().putBoolean("supervised",true).putString("w","segredo")
+            .putString("p0","lugar privado").putString("key","credencial")
+            .putString("ip","192.168.1.2").putString("hours","21:00-06:00").commit());
+        check("off".equals(Panel.summary(child,true,0)));
+        check(child.edit().putBoolean("consent",true).commit());
+        check("off".equals(Panel.summary(child,false,0)));
+        for(int t:new int[]{0,359,360,1230,1260,1439}){
+            String state=(t<360||t>=1260)?"pause":"on";
+            check((state+"|12|21:00-06:00|4|9").equals(Panel.summary(child,true,t)));
+        }
+        check(child.edit().putString("m","0000000000000").commit());
+        check("none".equals(Panel.summary(child,true,0)));
+        check(child.edit().putString("m","0110000000000").commit());
+        check("on|0|-|2|0".equals(Panel.summary(child,true,0)));
+        check(child.edit().putString("m","0000200000000").putInt("age",16).commit());
+        check("pause|16|21:00-06:00|0|1".equals(Panel.summary(child,true,0)));
+        check(child.edit().putString("hours","erro").commit());
+        check("review".equals(Panel.summary(child,true,0)));
+        check(child.edit().putBoolean("consent",false).commit());
+        check("off".equals(Panel.summary(child,true,0)));
+    }
+
     public static void main(String[] args) throws Exception {
+        childSummary();
         String code=Link.fresh(16);
         check(Devices.qr("F4R:"+code).equals("internet\n"+code));
         check(Devices.qr("F5W:"+code).equals("wifi\n"+code));

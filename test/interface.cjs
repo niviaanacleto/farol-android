@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const els={},el=id=>els[id]||(els[id]={style:{},innerHTML:'',hidden:false,value:''});
+const els={},el=id=>els[id]||(els[id]={classList:{add(){},remove(){}},style:{},innerHTML:'',hidden:false,value:''});
 const fake={window:{scrollTo:()=>{},scrollY:0},document:{getElementById:id=>['quickSOS','session','sessionMsg'].includes(id)&&!el('main').innerHTML.includes('id="'+id+'"')?null:el(id)},setInterval:()=>0,clearInterval:()=>{},setTimeout:()=>{},clearTimeout:()=>{}}
 vm.createContext(fake);
 const evaluate=str=>vm.runInContext(str,fake);evaluate(fs.readFileSync('app/src/main/assets/index.html','utf8').split('<script>')[1].split('</script>')[0]);
@@ -69,9 +69,9 @@ console.log("QR, duração e consentimento verificados.");
 
 // Painel com a ponte nativa simulada, sem abrir navegador nem usar a rede.
 const queries=[];
-let status=['0.5.0-alpha.2','new','0.5.0-alpha.10','1730000000000','true'];
+let status=['0.5.0-alpha.3','new','0.5.0-alpha.10','1730000000000','true'];
 const local={...fake,window:{...fake.window,FarolSafety:{view:()=>'idle'},FarolAndroid:{
-  available:()=>true,hasScan:()=>false,consent:()=>true,receiveFailed:()=>false,canUnlock:()=>false,created:()=>true,
+  available:()=>true,childStatus:()=>"",hasScan:()=>false,consent:()=>true,receiveFailed:()=>false,canUnlock:()=>false,created:()=>true,
   privacy:()=>['1','true','false','false','101'].join('\n'),
   pairing:()=>['internet','','','','internet','','','0','','view','abcdefghijklmn|Celular 2|view','',''].join('\n'),read:()=>evaluate('mock'),connected:()=>false,
   checkUpdates:manual=>{queries.push(manual);return true},
@@ -88,7 +88,7 @@ assert.deepStrictEqual(queries,[false]);
 assert(el('newVersion').innerHTML.includes('0.5.0-alpha.10'));
 run('show(4)');
 const has=txt=>el('updates').innerHTML.includes(txt);
-assert(has('Versão instalada · 0.5.0-alpha.2')&&has('Nova versão disponível')&&has('B.showRelease()')&&has('Última consulta'));
+assert(has('Versão instalada · 0.5.0-alpha.3')&&has('Nova versão disponível')&&has('B.showRelease()')&&has('Última consulta'));
 run('toggleUpdates()');
 assert(has('aria-checked="false"'));
 status[1]='busy';
@@ -172,3 +172,57 @@ assert.strictEqual(el('toast').textContent,'Somente leitura.')
 run('B.available=()=>false;gate()')
 assert(shows('Dados protegidos indisponíveis')&&!shows('Salvar PIN'))
 console.log('Privacidade, migração, consulta, convite, revogação e falha do armazenamento passaram.')
+
+// A visão pública usa somente o resumo nativo. Nenhuma regra bruta no modo infantil.
+const bridge=local.window.FarolAndroid
+const safety=local.window.FarolSafety
+let summary='on|12|21:15-06:30|3|7',pinWanted=false,accepted=false
+let privateCalls=0,blockedCalls=0
+const secretMethods=['read','pairing','privacy','save','request','settings','updateStatus','checkUpdates','scanInvite','enable','invite','decide','revoke','unlink','clearPlaces']
+const savedBridge={...bridge}
+for(const id of secretMethods)bridge[id]=(...args)=>{
+ if(!accepted){blockedCalls++;throw Error('Acesso antes do PIN: '+id)}
+ privateCalls++;return savedBridge[id]?.(...args)
+}
+bridge.available=()=>true
+bridge.created=()=>true
+bridge.lock=()=>{accepted=false}
+bridge.childStatus=()=>accepted?'':summary
+bridge.hasScan=()=>false
+bridge.enter=(pin,change)=>{pinWanted=true;accepted=!change&&pin==='123456';return accepted?'':'PIN incorreto.'}
+let session='idle'
+safety.view=()=>session
+run('resetPanel()')
+assert(shows('Meu Farol')&&shows('Área do responsável')&&shows('21:15')&&shows('12 anos'))
+assert(shows('3 apps de conversa')&&!shows('id="pin"')&&!shows('Verificar agora')&&!shows('Gerar convite'))
+assert(el('nav').hidden&&el('nav').innerHTML===''&&!pinWanted&&!accepted)
+const lockedHtml=el('main').innerHTML
+run('show(4);checkFarol(true);show(9);toggleUpdates()')
+assert.strictEqual(el('main').innerHTML,lockedHtml)
+assert.strictEqual(privateCalls,0)
+assert.strictEqual(blockedCalls,0)
+summary='pause|16|21:15-06:30|0|8';run('updateChild()')
+assert(el('childInfo').innerHTML.includes('Hora de descansar')&&el('childInfo').innerHTML.includes('06:30')&&el('childInfo').innerHTML.includes('16 anos'))
+summary='on|0|-|2|0';run('updateChild()')
+assert(!el('childInfo').innerHTML.includes('Vídeos e jogos')&&el('childInfo').innerHTML.includes('Conversas'))
+for(const [value,phrase] of [['none','Sem limites ativos'],['off','Proteção desligada'],['review','Vamos conferir'],['on|18|<img>|0|9','Vamos conferir']]){
+ summary=value;run('updateChild()')
+ assert(el('childInfo').innerHTML.includes(phrase)&&!el('childInfo').innerHTML.includes('<img>'))
+}
+summary='off';session=['child','3600000','on',0,0,0,0,''].join('\n')
+run('renderSOS()')
+for(const x of ['Pedir ajuda','Estou bem','Encerrar compartilhamento'])assert(el('quickSOS').innerHTML.includes(x))
+assert(el('quietHelp').hidden&&!el('quickSOS').innerHTML.includes('qrS'))
+session='idle';run('renderSOS()')
+assert(!el('quietHelp').hidden&&el('quickSOS').innerHTML==='')
+run('gate(false,true)');assert(shows('id="pin"')&&el('lock').innerHTML.includes('Voltar ao Meu Farol'))
+el('pin').value='654321';el('enter').onclick()
+assert(el('err').textContent==='PIN incorreto.'&&!accepted&&el('nav').hidden&&privateCalls===0)
+run('gate()');assert(!shows('id="pin"')&&!accepted)
+run('gate(false,true)');el('pin').value='123456';el('enter').onclick()
+assert(accepted&&privateCalls>0&&!el('nav').hidden)
+run('resetPanel()');assert(!accepted&&el('nav').hidden&&shows('Proteção desligada')&&!shows('id="pin"'))
+summary='';run('refreshPanel()');assert(shows('Digite seu PIN')&&!shows('Área do responsável'))
+bridge.created=()=>false;run('gate()');assert(shows('Crie o PIN de responsável')&&!shows('Nossos combinados'))
+assert.strictEqual(blockedCalls,0)
+console.log('Meu Farol: primeiro acesso, status e pausa, SOS, PIN incorreto, desbloqueio, bloqueio e privacidade passaram.')
