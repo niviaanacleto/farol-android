@@ -62,7 +62,7 @@ jobs:
       - name: Conferir presença do APK de teste
         id: pacote
         run: |
-          if [ -f "$APK" ]; then echo "assinado=true" >> "$GITHUB_OUTPUT"; else echo "Compilação para assinatura local. Emulador pendente." >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f "$APK" ]; then echo "assinado=true" >> "$GITHUB_OUTPUT"; else echo "Compilação para assinatura local. Ensaio isolado a seguir." >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Obter e conferir a prévia assinada
         if: steps.pacote.outputs.assinado == 'true'
         env:
@@ -97,8 +97,38 @@ jobs:
           grep -F "uses-permission: name='android.permission.USE_BIOMETRIC'" dados.txt
           if grep -E 'android.permission.(CAMERA|RECORD_AUDIO|READ_CONTACTS|READ_SMS|MANAGE_EXTERNAL_STORAGE)' dados.txt; then exit 1; fi
           grep -F "launchable-activity: name='br.familia.farol.MainActivity'" dados.txt
+      - name: Obter o código publicado da alpha.2 para o ensaio sem chave de distribuição
+        if: steps.pacote.outputs.assinado != 'true'
+        uses: actions/checkout@v5
+        with:
+          ref: 5e4a1deef18ce57e5c7f0388386290c4c77b571f
+          path: anterior-fonte
+          persist-credentials: false
+      - name: Gerar dois APKs exclusivos do emulador com o mesmo certificado descartável
+        if: steps.pacote.outputs.assinado != 'true'
+        run: |
+          set -euo pipefail
+          test ! -e "$APK"
+          gradle -p anterior-fonte :app:assembleRelease --no-daemon --console=plain
+          base=anterior-fonte/app/build/outputs/apk/release/app-release-unsigned.apk
+          bt="$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)"
+          "$bt/aapt" dump badging "$base" > base.txt
+          grep -F "versionName='0.5.0-alpha.2'" base.txt
+          umask 077
+          tmp="$(mktemp -d "$RUNNER_TEMP/ensaio.XXXXXX")"
+          export TEST_PASS="$(openssl rand -hex 24)"
+          keytool -genkeypair -keystore "$tmp/teste.p12" -alias teste -keyalg RSA -keysize 2048 -validity 1 -storepass:env TEST_PASS -dname 'CN=Farol somente emulador'
+          assinar_teste() {
+            "$bt/apksigner" sign --ks "$tmp/teste.p12" --ks-pass env:TEST_PASS --out "$2" "$1"
+            "$bt/apksigner" verify "$2"
+          }
+          assinar_teste "$base" anterior.apk
+          assinar_teste Farol-unsigned.apk "$RUNNER_TEMP/ensaio-alpha3.apk"
+          rm -- "$tmp/teste.p12"
+          unset TEST_PASS
+          echo "APK=$RUNNER_TEMP/ensaio-alpha3.apk" >> "$GITHUB_ENV"
+          echo 'Ensaio com certificado temporário. Os APKs do emulador não são distribuídos. A atualização com o certificado original exige outra execução.' >> "$GITHUB_STEP_SUMMARY"
       - name: Criar dispositivo de teste descartável
-        if: steps.pacote.outputs.assinado == 'true'
         run: |
           set -eu
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
@@ -111,7 +141,6 @@ jobs:
           printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-30\n' "$ANDROID_AVD_HOME/farol.avd" > "$ANDROID_AVD_HOME/farol.ini"
           "$ANDROID_HOME/emulator/emulator" -list-avds
       - name: Testar Meu Farol sem PIN, painel protegido, vínculo e SOS no Android 11
-        if: steps.pacote.outputs.assinado == 'true'
         run: |
           set -eu
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
