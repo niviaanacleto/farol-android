@@ -2,7 +2,7 @@
 
 Controle familiar para vídeos, séries, animes, jogos e conversas. O responsável pode ajustar as regras no próprio celular da criança ou em outro Android pelo Wi-Fi local ou pela internet usando apenas o Farol.
 
-**0.5.0-alpha.2 · prévia de testes.** Ainda não validada em celulares reais. Para os primeiros testes, use aparelhos de adultos, perfis de teste e conteúdo adequado. Mantenha os controles parentais das plataformas.
+**0.5.0-alpha.3 · prévia de testes.** Ainda não validada em celulares reais. Para os primeiros testes, use aparelhos de adultos, perfis de teste e conteúdo adequado. Mantenha os controles parentais das plataformas.
 
 [Site do Farol](https://farol.amevuri.com.br/) · [Versões e APKs publicados](https://github.com/niviaanacleto/farol-android/releases) · [Como contribuir](CONTRIBUTING.md)
 
@@ -38,6 +38,15 @@ O canal de testes inclui prévias. A consulta procura o APK oficial nas 30 publi
 4. Revise as abas **Início**, **Mídia**, **Títulos** e **Conversas** antes de ativar as regras. O valor 14+ permite uma indicação 12+ por idade, mas um título bloqueado manualmente continua restrito.
 5. Explique o funcionamento à criança. Em **Família → Este é o celular da criança**, leia a divulgação de uso de dados. Se concordar, autorize o serviço e abra a acessibilidade do Android. Conceda essa permissão apenas no aparelho que receberá os limites. Confira o estado ao voltar.
 6. Faça os [testes funcionais](CONTRIBUTING.md) antes de usar. Para desativar, suspenda as regras, revogue o vínculo e desligue o serviço no Android.
+
+## Meu Farol no aparelho da criança
+
+Na primeira configuração, o responsável cria um PIN de seis números. Abra **Família → Gerar convite**, leia a explicação com a criança e autorize o uso. Ative a acessibilidade do Farol no Android para que os filtros funcionem. Também é possível usar a proteção local sem vincular outro aparelho.
+
+- Após a autorização, **Meu Farol** abre sem senha no aparelho supervisionado. A tela mostra um resumo dos combinados, sem revelar nomes de aplicativos bloqueados, títulos, contatos, convites nem locais. Em uma pausa, mostra a hora de término. Se o serviço estiver desligado, a tela avisa.
+- Para editar, toque em **Área do responsável** e digite o PIN do Farol deste aparelho. Use **Fechar painel** antes de devolver o celular. Sair do app também bloqueia o painel. Se a supervisão já tiver sido configurada, a tela infantil permanece mesmo depois de suspender as regras.
+- Fora de uma sessão SOS, a criança recebe uma orientação de ajuda. Durante o compartilhamento autorizado no próprio celular, pode pedir ajuda, responder ou encerrar a sessão sem senha. Abrir a tela infantil não inicia o compartilhamento.
+- No aparelho usado exclusivamente pelo responsável, a entrada continua protegida. O PIN do Farol não impede desinstalação nem alterações nas permissões do Android.
 
 ## Vincular os dois celulares
 
